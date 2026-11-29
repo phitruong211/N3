@@ -1,4 +1,5 @@
-import { NavSettings, LogIn, LogOut, PanelLeftClose, PanelLeftOpen, Search } from '@/components/ui/icons';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { NavSettings, LogIn, LogOut, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal } from '@/components/ui/icons';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
 import { BrandMark } from '@/components/ui/BrandMark';
@@ -7,6 +8,8 @@ import { isNavigationItemActive, PRIMARY_NAV_ITEMS, type NavigationItem } from '
 export function Sidebar() {
   const { currentPage, setCurrentPage, setSearchOpen, sidebarCollapsed, setSidebarCollapsed } = useApp();
   const { user, signOut, setPrompt } = useAuth();
+  const navigate = useNavigate();
+  const adminActive = useLocation().pathname.startsWith('/admin');
   const name = user?.displayName || 'Khách';
   const avatar = <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--color-accent)] text-sm font-semibold text-[var(--color-text-inverse)]">{name.trim().charAt(0).toUpperCase()}</span>;
 
@@ -39,6 +42,10 @@ export function Sidebar() {
       </nav>
 
       <div className="space-y-1 border-t border-[var(--color-border)] p-3">
+        {user?.role === 'ADMIN' && <button onClick={() => navigate('/admin')} title={sidebarCollapsed ? 'Quản trị' : undefined} aria-current={adminActive ? 'page' : undefined}
+          className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left text-sm ${adminActive ? 'bg-[color-mix(in_srgb,var(--color-gold)_10%,transparent)] font-semibold text-[var(--color-text)] shadow-[inset_2px_0_0_var(--color-gold)]' : 'font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'} ${sidebarCollapsed ? 'justify-center' : ''}`}>
+          <SlidersHorizontal size={22} strokeWidth={1.6} className="shrink-0"/><span className={sidebarCollapsed ? 'sr-only' : ''}>Quản trị</span>
+        </button>}
         {renderItem({ page: 'settings', label: 'Cài đặt', icon: NavSettings })}
         {user
           ? <div className={`flex items-center gap-2.5 px-1 pt-2 ${sidebarCollapsed ? 'justify-center' : ''}`}>

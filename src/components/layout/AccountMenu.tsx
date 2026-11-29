@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { OverflowMenu } from '@/components/ui/OverflowMenu';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
@@ -6,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 export function AccountMenu() {
   const { setCurrentPage } = useApp();
   const { user, signOut, setPrompt } = useAuth();
+  const navigate = useNavigate();
   const name = user?.displayName || 'Khách';
   return <OverflowMenu
     label={user ? `Tài khoản ${name}` : 'Tài khoản khách'}
@@ -18,6 +20,7 @@ export function AccountMenu() {
     actions={[
       { id: 'progress', label: 'Tiến độ', onSelect: () => setCurrentPage('progress') },
       { id: 'saved', label: 'Thẻ đã lưu', onSelect: () => setCurrentPage('bookmarks') },
+      ...(user?.role === 'ADMIN' ? [{ id: 'admin', label: 'Quản trị', onSelect: () => navigate('/admin') }] : []),
       { id: 'settings', label: 'Cài đặt', onSelect: () => setCurrentPage('settings') },
       user ? { id: 'out', label: 'Đăng xuất', onSelect: () => void signOut() } : { id: 'in', label: 'Đăng nhập để lưu tiến độ', onSelect: () => setPrompt('login') },
     ]} />;

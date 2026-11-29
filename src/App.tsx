@@ -23,6 +23,7 @@ import { ExplorePage } from '@/components/flashcard/ExplorePage';
 import { AdminReportsPage } from '@/components/flashcard/AdminReportsPage';
 import { AppLoading } from '@/components/ui/AppLoading';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
+import { trackVisit } from '@/lib/visitTracking';
 
 const Dashboard = lazy(() => import('@/components/dashboard/Dashboard').then((module) => ({ default: module.Dashboard })));
 const VocabularyPage = lazy(() => import('@/components/vocabulary/VocabularyPage').then((module) => ({ default: module.VocabularyPage })));
@@ -38,6 +39,7 @@ const ProgressPage = lazy(() => import('@/components/progress/ProgressPage').the
 const BookmarksPage = lazy(() => import('@/components/bookmarks/BookmarksPage').then((module) => ({ default: module.BookmarksPage })));
 const ExamPage = lazy(() => import('@/components/exam/ExamPage').then(module => ({ default: module.ExamPage })));
 const LessonsPage = lazy(() => import('@/components/lessons/LessonsPage').then(module => ({ default: module.LessonsPage })));
+const AdminPage = lazy(() => import('@/components/admin/AdminPage').then(module => ({ default: module.AdminPage })));
 const SettingsPage = lazy(() => import('@/components/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 
 // Constants, so a gate's effect does not re-run on every render.
@@ -95,6 +97,7 @@ function AppContent() {
           <Route path="/progress" element={<LibraryGate><ProgressPage /></LibraryGate>} />
           <Route path="/saved" element={<LibraryGate><BookmarksPage /></LibraryGate>} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/reports" element={<AdminReportsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
@@ -122,6 +125,8 @@ function AuthGate() {
   const { user, mode, loading, restoreError, retryRestore, sessionKey, enterGuest } = useAuth();
   // Landing "Học thử" sends ?guest=1 so a new visitor skips the login screen.
   const wantsGuest = new URLSearchParams(location.search).get('guest') === '1';
+  // Counts guests and members alike for the admin dashboard; only the route name is sent.
+  useEffect(() => { if (!loading) trackVisit(location.pathname); }, [loading, location.pathname]);
   useEffect(() => {
     if (!wantsGuest || loading) return;
     if (mode === 'unauthenticated') enterGuest();

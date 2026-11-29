@@ -57,6 +57,16 @@ function saveTokens(response: AuthResponse, newSession = false) {
   localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
   if (newSession) localStorage.setItem(SESSION_KEY, crypto.randomUUID());
 }
+/**
+ * Fire-and-forget page-section beacon for the admin dashboard. Guests send it too, so it skips apiFetch's session checks.
+ * An expired access token is ignored by the server and the visit counts as a guest's (same visitorId).
+ */
+export function sendVisit(visitorId: string, section: string): void {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+  if (token) headers.Authorization = `Bearer ${token}`;
+  void fetch(`${API_URL}/events/visit`, { method: 'POST', headers, body: JSON.stringify({ visitorId, section }), keepalive: true }).catch(() => {});
+}
 export function hasSession(): boolean { migrateTokens(); return Boolean(localStorage.getItem(REFRESH_TOKEN_KEY)); }
 export function clearSession(): void {
   verifiedSession = null;
