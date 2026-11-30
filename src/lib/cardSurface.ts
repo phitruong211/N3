@@ -2,6 +2,7 @@
 // cascade into the face.
 import type { CSSProperties } from 'react';
 import type { CardSideStyle, StyleSpec } from './deckFormat';
+import { fontStack } from './fontRegistry.ts';
 
 type Vars = CSSProperties & Record<`--${string}`, string>;
 
@@ -16,6 +17,7 @@ export function surfaceStyle(style: CardSideStyle): CSSProperties {
   if (colors?.bg) vars.background = colors.bg;
   if (colors?.fg) Object.assign(vars, textVars(colors.fg));
   if (colors?.accent) Object.assign(vars, accentVars(colors.accent));
+  if (style.readingFont) vars['--card-reading-font'] = fontStack(style.readingFont);
   return vars;
 }
 
@@ -31,5 +33,5 @@ export function fieldDecoration(spec: StyleSpec | undefined): CSSProperties | un
 
 /** Every font id a face may need, so the loader can fetch them before the text is drawn. */
 export function fontIdsOf(style: CardSideStyle, fieldStyles?: Record<string, StyleSpec>, cardStyle?: StyleSpec): string[] {
-  return [...new Set([style.fontFamily, cardStyle?.font?.family, ...Object.values(fieldStyles ?? {}).map(spec => spec.font?.family)].filter((id): id is string => !!id))];
+  return [...new Set([style.fontFamily, style.readingFont, cardStyle?.font?.family, ...Object.values(fieldStyles ?? {}).map(spec => spec.font?.family)].filter((id): id is string => !!id))];
 }

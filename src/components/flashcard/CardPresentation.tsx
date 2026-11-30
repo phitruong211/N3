@@ -526,6 +526,14 @@ export function SideEditor({ template, setTemplate, side, onSide, separateSides,
           <FontSelectOptions custom={customFonts.fonts} current={style.fontFamily}/>
         </select>
       </label>
+      <label className="side-editor-label">Font furigana
+        <select className="study-input" value={style.readingFont ?? ""} aria-label={`Font furigana ${where}`}
+          onChange={(event) => updateStyle({ readingFont: event.target.value || undefined })}>
+          <option value="">Mặc định (Zen Maru Gothic bo tròn)</option>
+          <FontSelectOptions custom={customFonts.fonts} current={style.readingFont}/>
+        </select>
+        <span className="side-editor-hint">Áp cho chữ nhỏ trên Kanji và dòng cách đọc. Klee One (nét viết tay) dễ đọc kana nhỏ.</span>
+      </label>
       <div className="side-editor-label">Cỡ chữ
         <div className="side-editor-size">
           <div className="side-editor-chips" role="radiogroup" aria-label={`Cỡ chữ nhanh ${where}`}>

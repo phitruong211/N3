@@ -26,6 +26,8 @@ export interface CardSideStyle {
   autoFit?: boolean;
   /** Custom colors; absent keys follow the theme. */
   colors?: { bg?: string; fg?: string; accent?: string };
+  /** Font of the furigana above kanji; absent uses the app's reading font. */
+  readingFont?: CardFontFamily;
 }
 export interface DeckTemplateConfig {
   version: 4;
@@ -72,6 +74,7 @@ function legacyTemplate(value: unknown): DeckTemplateConfig {
       fontFamily: isFontId(source.fontFamily) ? source.fontFamily : defaults.fontFamily,
       alignment: source.alignment === 'left' ? 'left' : 'center',
       ...(typeof source.autoFit === 'boolean' ? { autoFit: source.autoFit } : {}),
+      ...(isFontId(source.readingFont) ? { readingFont: source.readingFont } : {}),
       ...(colors ? { colors } : {}),
     };
   };
@@ -99,7 +102,8 @@ export function normalizeDeckTemplate(value: unknown): DeckTemplateConfig {
 export interface StyleSpec {
   theme?: CardTheme;
   colors?: { bg?: string; fg?: string; accent?: string };
-  font?: { family?: string; size?: number; bold?: boolean; italic?: boolean };
+  /** `reading` is the furigana font. */
+  font?: { family?: string; size?: number; bold?: boolean; italic?: boolean; reading?: string };
   align?: 'left' | 'center';
   autoFit?: boolean;
 }
@@ -127,10 +131,14 @@ export function sanitizeStyle(value: unknown, path: string, issues?: Issue[]): S
   } else if (value.colors !== undefined) warn('.colors', 'colors phải là một đối tượng');
   if (isRecord(value.font)) {
     const font: NonNullable<StyleSpec['font']> = {};
-    const { family, size, bold, italic } = value.font;
+    const { family, size, bold, italic, reading } = value.font;
     if (family !== undefined) {
       if (typeof family === 'string' && FONT_ID.test(family)) font.family = family;
       else warn('.font.family', 'font không hợp lệ');
+    }
+    if (reading !== undefined) {
+      if (typeof reading === 'string' && FONT_ID.test(reading)) font.reading = reading;
+      else warn('.font.reading', 'font furigana không hợp lệ');
     }
     if (size !== undefined) {
       if (typeof size === 'number' && Number.isInteger(size) && size >= 12 && size <= 72) font.size = size;
@@ -186,12 +194,13 @@ function specToSide(spec: StyleSpec, defaults: CardSideStyle): CardSideStyle {
     ...((spec.colors ?? defaults.colors) ? { colors: { ...defaults.colors, ...spec.colors } } : {}),
     // false and absent render the same, so false is omitted to keep older templates byte-identical.
     ...((spec.autoFit ?? defaults.autoFit) ? { autoFit: true } : {}),
+    ...(isFontId(spec.font?.reading ?? defaults.readingFont) ? { readingFont: spec.font?.reading ?? defaults.readingFont } : {}),
   };
 }
 
 const sideToSpec = (style: CardSideStyle): StyleSpec => ({
   theme: style.theme,
-  font: { family: style.fontFamily, size: style.fontSize, bold: style.bold, italic: style.italic },
+  font: { family: style.fontFamily, size: style.fontSize, bold: style.bold, italic: style.italic, ...(style.readingFont ? { reading: style.readingFont } : {}) },
   align: style.alignment,
   autoFit: style.autoFit === true,
   ...(style.colors ? { colors: style.colors } : {}),

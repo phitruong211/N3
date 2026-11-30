@@ -247,7 +247,7 @@ button, a, summary, [role="button"], [role="tab"], label { touch-action: manipul
 /* Japanese keeps a mincho voice; Latin and Vietnamese fall through to the UI sans first. */
 .font-jp, .font-jp-serif { font-family: 'Be Vietnam Pro', var(--font-jp-serif); font-weight: 400; font-synthesis: none; }
 .furigana-text ruby { ruby-align: center; ruby-position: over; }
-.furigana-text rt { color: var(--color-accent-text); font-size: max(.48em, 9px); font-style: normal; font-weight: 500; line-height: 1; }
+.furigana-text rt { color: var(--color-accent-text); font-family: var(--card-reading-font, inherit); font-size: max(.48em, 9px); font-style: normal; font-weight: 500; line-height: 1; }
 .font-mono { font-family: ui-monospace, Consolas, monospace; }
 :where(button, input, select, textarea, [role="button"]):focus-visible, .focus-ring:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; box-shadow: var(--focus-ring); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

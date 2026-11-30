@@ -218,7 +218,7 @@ Schema đầy đủ có từ v1. Giai đoạn 1 chỉ **đọc, ghi và giữ ng
 {
   "theme": "paper",
   "colors": { "bg": "#fffaf0", "fg": "#1f2937", "accent": "#b45309" },
-  "font":   { "family": "notoSerifJp", "size": 30, "bold": false, "italic": false },
+  "font":   { "family": "notoSerifJp", "size": 30, "bold": false, "italic": false, "reading": "kleeOne" },
   "align": "center",
   "autoFit": true
 }
@@ -230,6 +230,7 @@ Schema đầy đủ có từ v1. Giai đoạn 1 chỉ **đọc, ghi và giữ ng
 | `colors` | `bg`, `fg`, `accent`: `#rgb`, `#rrggbb` hoặc `#rrggbbaa`. Ghi đè theme. Không nhận tên màu, `rgb()`, `var()` |
 | `font.family` | id font: `default \| notoSansJp \| notoSerifJp \| delaGothicOne \| system` hiện có, cộng các id mới khi bundle thêm (GĐ2). `custom:<uuid>` dành cho font người dùng tải lên (GĐ3). Id không nhận ra thì rơi về `default`, không lỗi |
 | `font.size` | số nguyên 12–72 (px) |
+| `font.reading` | id font cho furigana và dòng cách đọc, cùng dạng với `font.family`. Bỏ trống thì dùng font cách đọc mặc định của ứng dụng; id sai bị bỏ qua kèm cảnh báo |
 | `font.bold`, `font.italic`, `autoFit` | boolean |
 | `align` | `left \| center` |
 

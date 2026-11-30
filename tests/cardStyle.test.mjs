@@ -108,3 +108,27 @@ test('a layer is judged on top of what it inherits', () => {
   assert.deepEqual(layered({ colors: { bg: '#000' } }, { colors: { fg: '#fff' } }).colors, { bg: '#000', fg: '#fff' });
   assert.equal(styleContrast(layered({ colors: { bg: '#000' } }, { colors: { fg: '#111' } })).ok, false);
 });
+
+test('a furigana font is validated, inherited, kept on write-back and reaches the card as a CSS variable', async () => {
+  const { surfaceStyle, fontIdsOf } = await import('../src/lib/cardSurface.ts');
+  assert.deepEqual(sanitizeStyle({ font: { reading: 'kleeOne' } }, 'style'), { font: { reading: 'kleeOne' } });
+  const issues = [];
+  assert.equal(sanitizeStyle({ font: { reading: 'bad font!' } }, 'style', issues), undefined);
+  assert.equal(issues[0].path, 'style.font.reading');
+  // Set on the deck, every side inherits it; a side can override it.
+  const types = builtinNoteTypes();
+  const config = normalizeConfig({ version: 5, style: { font: { reading: 'kleeOne' } }, noteTypes: types });
+  const template = resolveTemplate(config, types[0].id);
+  assert.equal(template.front.style.readingFont, 'kleeOne');
+  assert.equal(template.back.style.readingFont, 'kleeOne');
+  const edited = { ...template, back: { ...template.back, style: { ...template.back.style, readingFont: 'bizUdpGothic' } } };
+  const again = resolveTemplate(applyResolvedTemplate(config, types[0].id, edited), types[0].id);
+  assert.equal(again.front.style.readingFont, 'kleeOne');
+  assert.equal(again.back.style.readingFont, 'bizUdpGothic');
+  // Old v4 templates keep it too, and an unknown id is dropped instead of breaking the card.
+  assert.equal(normalizeDeckTemplate({ version: 4, front: { style: { readingFont: 'kleeOne' } } }).front.style.readingFont, 'kleeOne');
+  assert.equal(normalizeDeckTemplate({ version: 4, front: { style: { readingFont: 'nope' } } }).front.style.readingFont, undefined);
+  assert.equal(surfaceStyle(again.back.style)['--card-reading-font'], fontStack('bizUdpGothic'));
+  assert.equal(surfaceStyle({ ...again.back.style, readingFont: undefined })['--card-reading-font'], undefined);
+  assert.ok(fontIdsOf(again.front.style).includes('kleeOne'), 'the loader fetches the furigana font');
+});

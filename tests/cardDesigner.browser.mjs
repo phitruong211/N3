@@ -54,6 +54,12 @@ try {
   assert.equal(await designer.locator('.card-designer-card[data-side="front"] rt').count(), 0);
   assert.match(await tiles.nth(1).locator('[data-side="back"]').innerText(), /いぬ/, 'the back keeps its reading');
   await designer.getByRole('checkbox', { name: 'Cách đọc' }).check();
+  // A furigana font of its own: the small kana above every front take it at once.
+  const rtFont = () => tiles.nth(1).locator('[data-side="front"] rt').evaluate(el => getComputedStyle(el).fontFamily);
+  assert.doesNotMatch(await rtFont(), /Klee One/);
+  await designer.getByLabel('Font furigana mặt trước').selectOption('kleeOne');
+  assert.match(await rtFont(), /^"?Klee One/);
+  await page.waitForFunction(() => document.fonts.check("16px 'Klee One'", 'ごうかく'));
   // The quick size picker still works from the simple editor.
   const xlarge = designer.getByRole('radiogroup', { name: 'Cỡ chữ nhanh mặt trước' }).getByRole('radio', { name: 'Rất lớn' });
   await xlarge.click();
