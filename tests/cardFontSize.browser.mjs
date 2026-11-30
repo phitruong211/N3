@@ -41,7 +41,7 @@ try {
   await page.getByRole('menuitem', { name: 'Giao diện thẻ' }).click();
   const designer = page.getByRole('dialog', { name: 'Động vật' });
   await designer.waitFor();
-  const frontSize = () => designer.locator('.card-designer-card [data-field="front"]').evaluate(el => getComputedStyle(el).fontSize);
+  const frontSize = () => designer.locator('.card-designer-tile[data-selected] .card-designer-card[data-side="front"] [data-field="front"]').evaluate(el => getComputedStyle(el).fontSize);
 
   // Short words are auto-enlarged by default, so 猫 is not at the side's own size yet.
   const before = await frontSize();
@@ -52,7 +52,7 @@ try {
   await sizeInput.fill('40');
   await designer.getByRole('button', { name: 'Đồng bộ cỡ chữ mặt trước' }).click();
   assert.equal(await frontSize(), '40px', `was ${before}`);
-  await designer.getByRole('button', { name: 'Thẻ sau ›' }).click();
+  await designer.getByRole('button', { name: /^2\./ }).click();
   assert.equal(await frontSize(), '40px');
   await designer.getByText('Mọi trường ở mặt trước đang cùng cỡ 40px').waitFor();
   await mkdir('artifacts/card-font-size', { recursive: true });
@@ -60,7 +60,7 @@ try {
   await page.screenshot({ path: 'artifacts/card-font-size/shared-size.png' });
 
   // One word bigger: select it, tap "Rất lớn"; the field keeps focus and the size is relative to the 40px.
-  await designer.getByRole('button', { name: '‹ Thẻ trước' }).click();
+  await designer.getByRole('button', { name: /^1\./ }).click();
   await designer.getByRole('tab', { name: 'Thẻ này' }).click();
   const front = designer.getByRole('textbox', { name: /^Mặt trước/ });
   await front.fill('猫が好き');
@@ -68,14 +68,14 @@ try {
   await designer.getByRole('button', { name: 'Rất lớn' }).click();
   assert.equal(await front.inputValue(), '<span style="font-size:2em">猫</span>が好き');
   assert.equal(await front.evaluate(el => el === document.activeElement), true);
-  assert.equal(await designer.locator('.card-designer-card [data-field="front"] span[style*="font-size"]').evaluate(el => getComputedStyle(el).fontSize), '80px');
+  assert.equal(await designer.locator('.card-designer-tile[data-selected] .card-designer-card[data-side="front"] [data-field="front"] span[style*="font-size"]').evaluate(el => getComputedStyle(el).fontSize), '80px');
   // The resized word keeps its furigana as ruby above it, aligned from the separate reading field.
   await designer.getByRole('textbox', { name: /^Cách đọc mặt trước/ }).fill('ねこがすき');
-  const sized = designer.locator('.card-designer-card [data-field="front"] span[style*="font-size"]');
+  const sized = designer.locator('.card-designer-tile[data-selected] .card-designer-card[data-side="front"] [data-field="front"] span[style*="font-size"]');
   assert.deepEqual(await sized.locator('ruby').evaluateAll(rubies => rubies.map(ruby => [ruby.firstChild.textContent, ruby.querySelector('rt').textContent])), [['猫', 'ねこ']]);
   const [glyph, reading] = await sized.locator('ruby').evaluate(ruby => { const range = document.createRange(); range.selectNodeContents(ruby.firstChild); return [range.getBoundingClientRect(), ruby.querySelector('rt').getBoundingClientRect()].map(box => ({ top: box.top, bottom: box.bottom })); });
   assert.ok(reading.top < glyph.top && reading.bottom < (glyph.top + glyph.bottom) / 2, `furigana sits above the word: ${JSON.stringify({ glyph, reading })}`);
-  assert.equal(await designer.locator('.card-designer-card [data-field="front"] ruby').count(), 2);
+  assert.equal(await designer.locator('.card-designer-tile[data-selected] .card-designer-card[data-side="front"] [data-field="front"] ruby').count(), 2);
   await page.screenshot({ path: 'artifacts/card-font-size/one-word.png' });
   // Again on the same word replaces the size instead of stacking it; a caret alone resets the whole line.
   await front.focus();

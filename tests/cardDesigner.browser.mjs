@@ -41,7 +41,10 @@ try {
   await page.getByRole('menuitem', { name: 'Giao diện thẻ' }).click();
   const designer = page.getByRole('dialog', { name: 'Động vật' });
   await designer.waitFor();
-  const preview = designer.locator('.card-designer-card');
+  // Every card shows on the left, front and back side by side; the session's card starts selected.
+  const tiles = designer.locator('.card-designer-tile');
+  assert.equal(await tiles.count(), 2);
+  const preview = designer.locator('.card-designer-tile[data-selected] .card-designer-card[data-side="front"]');
   assert.match(await preview.innerText(), /猫/);
 
   // A preset changes the real card at once.
@@ -49,13 +52,21 @@ try {
   assert.equal(await preview.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(244, 236, 218)');
   assert.equal(await designer.getByRole('button', { name: /Thư pháp/ }).getAttribute('aria-pressed'), 'true');
 
-  // Flip, page through the deck, open the layout tab with the note type editor.
-  await designer.getByRole('tab', { name: 'Mặt sau' }).click();
-  assert.match(await preview.innerText(), /Con mèo/);
-  await designer.getByRole('button', { name: 'Thẻ sau ›' }).click();
-  assert.match(await preview.innerText(), /Con chó/);
+  // Both faces of every card are visible at once, and a preset reaches every card.
+  assert.match(await tiles.nth(0).locator('[data-side="back"]').innerText(), /Con mèo/);
+  assert.match(await tiles.nth(1).locator('[data-side="back"]').innerText(), /Con chó/);
+  assert.equal(await tiles.nth(1).locator('[data-side="front"]').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(244, 236, 218)');
+  // Picking a card selects it for "Thẻ này"; then open the layout tab with the note type editor.
+  await designer.getByRole('button', { name: /^2\./ }).click();
+  assert.match(await preview.innerText(), /犬/);
+  assert.equal(await tiles.nth(1).getAttribute('data-selected'), 'true');
   await designer.getByRole('tab', { name: 'Bố cục & trường' }).click();
   await designer.getByRole('button', { name: 'Thêm trường' }).waitFor();
+  // The panel is narrow beside the grid: every field name input must still be readable, not squeezed.
+  const nameWidths = await designer.locator('section[aria-label="Các trường"] input:not([type])').evaluateAll(inputs => inputs.map(input => input.getBoundingClientRect().width));
+  assert.ok(nameWidths.length > 0 && nameWidths.every(width => width >= 150), JSON.stringify(nameWidths));
+  await mkdir('artifacts/card-designer', { recursive: true });
+  await page.screenshot({ path: 'artifacts/card-designer/layout.png' });
 
   // This card's own look.
   await designer.getByRole('tab', { name: 'Thẻ này' }).click();

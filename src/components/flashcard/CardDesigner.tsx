@@ -19,8 +19,24 @@ const SAMPLE: ImportedCard = {
   hanViet: "Nhật Bản Ngữ · Miễn Cường", notes: "Ghi chú sẽ xuất hiện ở đây.", kind: "vocabulary",
 };
 
+/** One face of one card, drawn exactly as a study session draws it. */
+function Face({ card, config, deckName, side }: { card: ImportedCard; config: DeckConfig; deckName: string; side: "front" | "back" }) {
+  const type = noteTypeOf(config, card.noteType ?? noteTypeIdForKind(card.kind));
+  const template = resolveTemplate(config, type.id);
+  const sideFields = template[side].fields;
+  const fields: CardField[] = side === "back" && template.back.showFront && !sideFields.includes("front") ? ["front", ...sideFields] : sideFields;
+  const style = mergeSideStyle(template[side].style, card.style);
+  return <div className="study-session-card card-designer-card" data-side={side} data-card-theme={style.theme} style={surfaceStyle(style)}>
+    <p className="study-session-face-label" aria-hidden="true">{type.name} · {side === "front" ? "Câu hỏi" : "Đáp án"}</p>
+    <div className="study-session-face"><CardFace card={card} deckName={deckName} fields={fields} template={template} side={side}/></div>
+  </div>;
+}
+
+// shortcut: draws the first PAGE cards and more on request, switch to a virtual list if decks of thousands feel slow.
+const PAGE = 60;
+
 /**
- * The deck's card designer: the real cards on the left, exactly as a study session draws them, and every tier of the
+ * The deck's card designer: every card on the left, front and back, exactly as a study session draws them, and every tier of the
  * look on the right — one-tap presets, the note type's layout and per-field styles, the whole deck, and this one card.
  * Nothing is saved until "Lưu thiết kế"; the preview follows every change.
  */
@@ -49,20 +65,24 @@ export function CardDesigner({ deckName, config, cards, startCardId, canEditCard
   const [draft, setDraft] = useState(config);
   const [edits, setEdits] = useState<Record<string, ImportedCard>>({});
   const [index, setIndex] = useState(() => Math.max(0, pool.findIndex(card => card.id === startCardId)));
-  const [side, setSide] = useState<"front" | "back">("front");
+  const [shown, setShown] = useState(() => Math.max(PAGE, index + 1));
   const [tab, setTab] = useState<Tab>("look");
+  // Faces are drawn at study size and zoomed to fill their column, so the preview reads like the real card.
+  const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = grid.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => element.style.setProperty("--thumb-zoom", String(Math.min(.8, Math.max(.28, (entry.contentRect.width - 46) / 1120)))));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   const card = edits[pool[index].id] ?? pool[index];
   const type = noteTypeOf(draft, card.noteType ?? noteTypeIdForKind(card.kind));
-  const template = resolveTemplate(draft, type.id);
-  const sideFields = template[side].fields;
-  const fields: CardField[] = side === "back" && template.back.showFront && !sideFields.includes("front") ? ["front", ...sideFields] : sideFields;
-  const style = mergeSideStyle(template[side].style, card.style);
   const usage = useMemo(() => pool.filter(item => noteTypeOf(draft, item.noteType ?? noteTypeIdForKind(item.kind)).id === type.id).length, [pool, draft, type.id]);
   const changed = Object.values(edits).filter(edit => JSON.stringify(edit) !== JSON.stringify(pool.find(item => item.id === edit.id)));
   const dirty = JSON.stringify(draft) !== JSON.stringify(config) || changed.length > 0;
   const current = activePreset(draft);
-  const step = (delta: number) => setIndex(i => (i + delta + pool.length) % pool.length);
 
   return <dialog ref={dialog} className="card-designer" aria-labelledby="card-designer-title"
     onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}>
@@ -75,23 +95,27 @@ export function CardDesigner({ deckName, config, cards, startCardId, canEditCard
     </header>
 
     <div className="card-designer-body">
-      <section className="card-designer-stage" aria-label="Xem trước">
-        <div className="card-designer-sides" role="tablist" aria-label="Mặt thẻ">
-          {(["front", "back"] as const).map(value => <button key={value} role="tab" aria-selected={side === value} onClick={() => setSide(value)}>
-            {value === "front" ? "Mặt trước" : "Mặt sau"}
-          </button>)}
+      <section className="card-designer-stage" aria-label={`Tất cả thẻ (${pool.length})`}>
+        <p className="card-designer-stage-note">{pool.length} thẻ · mặt trước và mặt sau. Mọi thay đổi ở phần tùy chỉnh hiện ngay trên từng thẻ; chọn một thẻ để sửa riêng nó ở tab “Thẻ này”.</p>
+        <div ref={grid} className="card-designer-grid">
+          {pool.slice(0, shown).map((item, i) => {
+            const view = edits[item.id] ?? item;
+            return <div key={item.id} className="card-designer-tile" data-selected={i === index || undefined}>
+              <button type="button" className="card-designer-tile-pick" aria-pressed={i === index} onClick={() => setIndex(i)}>
+                <span className="tabular-nums">{i + 1}.</span> <span lang="ja" className="font-jp truncate">{view.front}</span>
+                {i === index && <span className="card-designer-tile-badge">Đang chọn</span>}
+              </button>
+              {/* Inert so the faces' own buttons stay out of the tab order; the button above picks the card. */}
+              <div className="card-designer-faces" inert>
+                {(["front", "back"] as const).map(side => <figure key={side} className="card-designer-face">
+                  <figcaption>{side === "front" ? "Mặt trước" : "Mặt sau"}</figcaption>
+                  <Face card={view} config={draft} deckName={deckName} side={side}/>
+                </figure>)}
+              </div>
+            </div>;
+          })}
         </div>
-        {/* A click flips it like in a session; the side tabs above are the keyboard way to do the same. */}
-        <div className="study-session-card card-designer-card" data-card-theme={style.theme} style={surfaceStyle(style)}
-          onClick={() => setSide(side === "front" ? "back" : "front")}>
-          <p className="study-session-face-label" aria-hidden="true">{type.name} · {side === "front" ? "Câu hỏi" : "Đáp án"}</p>
-          <div className="study-session-face"><CardFace card={card} deckName={deckName} fields={fields} template={template} side={side}/></div>
-        </div>
-        {pool.length > 1 && <div className="card-designer-pager">
-          <button className="study-button hit !min-h-9 !px-3" onClick={() => step(-1)}>‹ Thẻ trước</button>
-          <span className="tabular-nums">{index + 1} / {pool.length}</span>
-          <button className="study-button hit !min-h-9 !px-3" onClick={() => step(1)}>Thẻ sau ›</button>
-        </div>}
+        {shown < pool.length && <button className="study-button" onClick={() => setShown(count => count + PAGE)}>Hiện thêm {Math.min(PAGE, pool.length - shown)} thẻ</button>}
       </section>
 
       <section className="card-designer-panel" aria-label="Tùy chỉnh">

@@ -32,10 +32,9 @@ export function NoteTypeEditor({ type, deckStyle, onChange }: { type: NoteType; 
         <h4 className="font-semibold">Các trường ({type.fields.length}/24)</h4>
         <button type="button" className="study-button" disabled={type.fields.length >= 24} onClick={() => onChange(addNoteTypeField(type))}><Plus size={16} /> Thêm trường</button>
       </div>
-      {type.fields.map((field, index) => <div key={field.key} className="grid gap-2 rounded-xl bg-[var(--color-surface-alt)] p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto] sm:items-center">
+      {type.fields.map((field, index) => <div key={field.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,12.5rem)] items-center gap-2 rounded-xl bg-[var(--color-surface-alt)] p-3">
         <label className="min-w-0"><span className="sr-only">Tên trường {field.key}</span>
           <input className="study-input" maxLength={60} value={field.label} onChange={event => onChange(updateNoteTypeField(type, field.key, { label: event.target.value }))} />
-          <span className="mt-1 block truncate text-xs text-[var(--color-text-secondary)]">Mã: {field.key}{field.for ? ` · đọc của ${labelOf(field.for)}` : ""}{isFixedField(field.key) ? " · bắt buộc" : ""}</span>
         </label>
         <label><span className="sr-only">Kiểu của {field.label}</span>
           <select className="study-input" value={field.type}
@@ -43,13 +42,15 @@ export function NoteTypeEditor({ type, deckStyle, onChange }: { type: NoteType; 
             {(Object.keys(TYPE_LABELS) as FieldType[]).filter(value => !isFixedField(field.key) || value === "text" || value === "ruby").map(value => <option key={value} value={value}>{TYPE_LABELS[value]}</option>)}
           </select>
         </label>
-        <div className="flex items-center gap-1">
+        {/* The panel is narrow beside the card grid, so the controls get their own line under name and type. */}
+        <div className="col-span-2 flex flex-wrap items-center gap-1">
+          <span className="mr-auto min-w-0 truncate text-xs text-[var(--color-text-secondary)]">Mã: {field.key}{field.for ? ` · đọc của ${labelOf(field.for)}` : ""}{isFixedField(field.key) ? " · bắt buộc" : ""}</span>
           {!isFixedField(field.key) && <label className="mr-2 flex items-center gap-1 text-xs"><input type="checkbox" checked={field.required === true} onChange={event => onChange(updateNoteTypeField(type, field.key, { required: event.target.checked }))} />Bắt buộc</label>}
           <button type="button" className="study-button !min-h-10 !px-3" disabled={index === 0} aria-label={`Đưa ${field.label} lên`} onClick={() => onChange(moveNoteTypeField(type, field.key, -1))}><ArrowUp size={16} /></button>
           <button type="button" className="study-button !min-h-10 !px-3" disabled={index === type.fields.length - 1} aria-label={`Đưa ${field.label} xuống`} onClick={() => onChange(moveNoteTypeField(type, field.key, 1))}><ArrowDown size={16} /></button>
           <button type="button" className="study-button !min-h-10 !px-3" disabled={isFixedField(field.key)} aria-label={`Xóa trường ${field.label}`} onClick={() => onChange(removeNoteTypeField(type, field.key))}><X size={16} /></button>
         </div>
-        {field.type !== "examples" && <details className="sm:col-span-3">
+        {field.type !== "examples" && <details className="col-span-2">
           <summary className="cursor-pointer text-sm text-[var(--color-accent)]">Giao diện trường “{field.label}”{field.style ? " · đã tùy chỉnh" : ""}</summary>
           <div className="mt-2"><StyleEditor scope="field" label={`Giao diện trường ${field.label}`} value={field.style} inherited={layered(typeBase, type.back.style)} onChange={style => onChange({ ...type, fields: type.fields.map(item => item.key === field.key ? (({ style: _drop, ...rest }) => style ? { ...rest, style } : rest)(item) : item) })} /></div>
         </details>}
