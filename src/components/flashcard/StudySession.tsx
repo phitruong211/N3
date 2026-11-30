@@ -94,7 +94,7 @@ export function StudySession({
   onPositionChange?: (cardId: string) => void;
   onComplete?: () => void;
 }) {
-  const { settings, srsCards, updateSRSCard, learningSync, reviewOutbox } = useApp();
+  const { settings, updateSettings, srsCards, updateSRSCard, learningSync, reviewOutbox } = useApp();
   const { user } = useAuth();
   const prefersReducedMotion = useReducedMotion();
   const reduceMotion = settings.reducedMotion || Boolean(prefersReducedMotion);
@@ -564,11 +564,12 @@ export function StudySession({
     );
   const cardTypeId = config ? noteTypeOf(config, current.noteType ?? noteTypeIdForKind(current.type)).id : "";
   const template = config ? resolveTemplate(config, cardTypeId) : baseTemplate;
+  const furiganaOn = flipped ? settings.showFuriganaBack : settings.showFuriganaFront;
   const sideFields = (
     flipped
       ? template.back.fields
       : template.front.fields
-  ).filter((field) => (flipped ? settings.showFuriganaBack : settings.showFuriganaFront) || field !== "reading");
+  ).filter((field) => furiganaOn || field !== "reading");
   const fields = flipped && template.back.showFront && !sideFields.includes("front") ? ["front" as const, ...sideFields] : sideFields;
   const activeSide = flipped ? "back" : "front";
   const activeStyle = mergeSideStyle(template[activeSide].style, current.style);
@@ -600,6 +601,9 @@ export function StudySession({
             <StudyClock seconds={studySeconds}/>
             {undoButton}
             <NoteButton note={personalNote} compact/>
+            {/* One switch for both faces, saved to settings so it stays the same next session. */}
+            <button className="study-session-tool" aria-pressed={furiganaOn} onClick={() => updateSettings({ showFuriganaFront: !furiganaOn, showFuriganaBack: !furiganaOn })}
+              title={furiganaOn ? 'Tắt furigana' : 'Bật furigana'} aria-label="Furigana"><span lang="ja" className="font-jp text-base" style={furiganaOn ? undefined : { textDecoration: 'line-through' }}>ふ</span></button>
             <button className="study-session-tool" popoverTarget="study-help" title="Cách dùng và phím tắt" aria-label="Cách dùng và phím tắt"><HelpCircle size={18}/></button>
             {canEditDeck && <button className="study-session-tool" title="Danh sách thẻ · thêm và sửa (L)" aria-label="Danh sách thẻ" aria-pressed={listOpen} onClick={() => setListOpen(open => !open)}><NavDecks size={18}/><span className="study-session-tool-label">Danh sách</span></button>}
             {/* iPhone Safari cannot put a page in fullscreen, so the button only shows where it works. */}

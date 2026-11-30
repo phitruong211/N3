@@ -51,6 +51,22 @@ try {
     assert.ok((a+.05)/(b+.05)>=4.5,`furigana contrast ${query}: ${(a+.05)/(b+.05)}`);
     assert.ok(colors.size>=14);
   }
+  // The ふ toolbar button starts on, hides furigana on both faces when pressed, and saves the choice.
+  await page.goto(base);await card().waitFor();
+  const furiganaButton=page.getByRole('button',{name:'Furigana'});
+  assert.equal(await furiganaButton.getAttribute('aria-pressed'),'true');
+  assert.ok(await page.locator('.study-session-card rt').count()>0);
+  await furiganaButton.click();
+  assert.equal(await furiganaButton.getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('.study-session-card rt').count(),0);
+  await card().click();await page.locator('.study-session-ratings').waitFor();
+  assert.equal(await page.locator('.study-session-card rt').count(),0,'back face keeps furigana hidden');
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('guest:n3_settings')));
+  assert.equal(saved.showFuriganaFront,false);assert.equal(saved.showFuriganaBack,false);
+  await page.screenshot({path:'artifacts/study-session-ui/furigana-off.png'});
+  await furiganaButton.click();
+  assert.equal(await furiganaButton.getAttribute('aria-pressed'),'true');
+  assert.ok(await page.locator('.study-session-card rt').count()>0);
   await page.goto(base);await card().waitFor();await page.evaluate(()=>document.fonts.ready);
   // The session clock survives card changes and excludes hidden-tab time.
   await page.waitForTimeout(1150);
