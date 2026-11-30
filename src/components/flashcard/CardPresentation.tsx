@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, type CSSProperties } from "react";
-import { ArrowDown, ArrowUp, Bold, Copy, Eye, EyeOff, GripVertical, Italic, Minus, Plus, X } from '@/components/ui/icons';
+import { ArrowDown, ArrowUp, Bold, Copy, Eye, EyeOff, Italic, Minus, Plus, X } from '@/components/ui/icons';
 import { CARD_FONT_PRESETS, defaultDeckTemplate, importFaceBlocks, kindLabels, parseCardExamples, type ImportFaceBlock } from "@/lib/ankiImport";
 import { parseStoredFurigana } from "@/lib/furigana";
 import { mergeSideStyle } from "@/lib/deckFormat";
@@ -10,6 +10,7 @@ import { FontSelectOptions } from "./FontSelectOptions";
 import { useCustomFonts } from "@/hooks/useCustomFonts";
 import { MIN_CONTRAST, styleContrast } from "@/lib/styleContrast";
 import { FuriganaText } from "./FuriganaText";
+import "./sideEditor.css";
 import { hasCardMarkup } from '@/lib/cardFormatting';
 import { CardFields } from "./CardFields";
 import { copySideStyle, createAppearanceDraft } from "@/lib/cardAppearance";
@@ -19,7 +20,7 @@ import type {
   ImportedCard,
   ImportedDeck,
 } from "@/lib/ankiImport";
-import type { NoteType } from "@/lib/deckFormat";
+import type { CardSideStyle, NoteType } from "@/lib/deckFormat";
 const fieldLabels: Record<string, string> = {
   front: "Mặt trước",
   back: "Mặt sau",
@@ -354,7 +355,7 @@ export function DeckCustomizeDialog({
       aria-modal="true"
       aria-label="Tùy chỉnh bộ thẻ"
     >
-      <div className="max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl bg-[var(--color-bg)] p-4 shadow-2xl sm:rounded-2xl sm:p-6">
+      <div className="max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl bg-[var(--color-bg)] p-4 shadow-2xl [--side-editor-bg:var(--color-bg)] [--side-editor-stick:16px] sm:rounded-2xl sm:p-6 sm:[--side-editor-stick:24px]">
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
             <p className="study-eyebrow">TÙY CHỈNH BỘ THẺ</p>
@@ -428,9 +429,17 @@ export function DeckCustomizeDialog({
   );
 }
 
+const THEMES: Array<{ id: CardSideStyle["theme"]; name: string; bg: string; fg: string }> = [
+  { id: "paper", name: "Giấy", bg: "#FAF7F1", fg: "#1f2937" },
+  { id: "blue", name: "Xanh nhạt", bg: "#EFF6FF", fg: "#0f172a" },
+  { id: "dark", name: "Tối", bg: "#0F1630", fg: "#ECE6D8" },
+  { id: "system", name: "Theo app", bg: "var(--color-surface)", fg: "var(--color-text)" },
+];
+const SIZES: Array<[CardSideStyle["fontScale"], string]> = [["small", "Nhỏ"], ["medium", "Vừa"], ["large", "Lớn"], ["xlarge", "Rất lớn"]];
+
 /**
- * What each side shows and how it looks: a Mặt trước / Mặt sau switch, a checklist of fields in order, and one set of
- * style controls that edits both sides together unless "Chỉnh riêng từng mặt" is on.
+ * What each side shows and how it looks, in three short blocks: the fields in order with a tick each, the text, and the
+ * colours. One set of style controls edits both sides together unless "Chỉnh riêng từng mặt" is on.
  */
 export function SideEditor({ template, setTemplate, side, onSide, separateSides, onSeparateSides }: {
   template: DeckTemplateConfig;
@@ -440,282 +449,134 @@ export function SideEditor({ template, setTemplate, side, onSide, separateSides,
   separateSides: boolean;
   onSeparateSides: (separate: boolean) => void;
 }) {
-  const activeSide = side;
+  const where = side === "front" ? "mặt trước" : "mặt sau";
+  const scope = separateSides ? where : "mặt trước & mặt sau";
   const labelOf = (field: CardField) => field.startsWith("field:") ? template.fieldLabels?.[field.slice(6)] ?? field.slice(6) : fieldLabels[field];
-  const candidates: CardField[] = [
-    "front",
-    "back",
-    "reading",
-    "hanViet",
-    "notes",
-    "kind",
-    "deckName",
-    ...Object.keys(template.fieldLabels ?? {}).map((key) => `field:${key}` as CardField),
-  ];
-  const updateFields = (side: "front" | "back", fields: CardField[]) =>
-    setTemplate((previous) => ({
-      ...previous,
-      [side]: { ...previous[side], fields },
-    }));
-  const toggleField = (side: "front" | "back", field: CardField) => {
-    const current = template[side].fields;
-    updateFields(
-      side,
-      current.includes(field)
-        ? current.filter((item) => item !== field)
-        : [...current, field],
-    );
-  };
-  const shiftField = (side: "front" | "back", index: number, delta: number) => {
-    const fields = [...template[side].fields];
-    const target = Math.max(0, Math.min(fields.length - 1, index + delta));
-    if (index === target) return;
+  const shown = template[side].fields;
+  const candidates: CardField[] = ["front", "back", "reading", "hanViet", "notes", "kind", "deckName",
+    ...Object.keys(template.fieldLabels ?? {}).map((key) => `field:${key}` as CardField)];
+  // Shown fields first, in the order the card draws them; the rest below, ready to tick.
+  const rows = [...shown, ...candidates.filter(field => !shown.includes(field))];
+  const setFields = (fields: CardField[]) => setTemplate(previous => ({ ...previous, [side]: { ...previous[side], fields } }));
+  const toggleField = (field: CardField) => setFields(shown.includes(field) ? shown.filter(item => item !== field) : [...shown, field]);
+  const shiftField = (index: number, delta: number) => {
+    const fields = [...shown];
     const [field] = fields.splice(index, 1);
-    fields.splice(target, 0, field);
-    updateFields(side, fields);
+    fields.splice(index + delta, 0, field);
+    setFields(fields);
   };
-  const activeStyle = template[activeSide].style;
-  const activePreset = (Object.entries(CARD_FONT_PRESETS) as Array<[DeckTemplateConfig[typeof activeSide]["style"]["fontScale"], number]>)
-    .find(([, size]) => size === activeStyle.fontSize)?.[0] || "custom";
-  const updateActiveStyle = (changes: Partial<DeckTemplateConfig[typeof activeSide]["style"]>) =>
+  const style = template[side].style;
+  const sizePreset = SIZES.find(([scale]) => CARD_FONT_PRESETS[scale] === style.fontSize)?.[0];
+  const updateStyle = (changes: Partial<CardSideStyle>) =>
     setTemplate((previous) => separateSides ? ({
       ...previous,
-      [activeSide]: { ...previous[activeSide], style: { ...previous[activeSide].style, ...changes } },
+      [side]: { ...previous[side], style: { ...previous[side].style, ...changes } },
     }) : ({
       ...previous,
       front: { ...previous.front, style: { ...previous.front.style, ...changes } },
       back: { ...previous.back, style: { ...previous.back.style, ...changes } },
     }));
   const customFonts = useCustomFonts();
-  const dialogContrast = styleContrast({ theme: activeStyle.theme, colors: activeStyle.colors });
-  useEffect(() => { ensureFont(activeStyle.fontFamily); }, [activeStyle.fontFamily]);
-  return (
-      <div className="space-y-5">
-        <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-[var(--color-surface-alt)] p-1" role="tablist" aria-label="Chọn mặt thẻ để tùy chỉnh">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={side === "front"}
-            className={side === "front" ? "study-button study-button-primary" : "study-button border-transparent bg-transparent"}
-            onClick={() => onSide("front")}
-          >
-            Mặt trước
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={side === "back"}
-            className={side === "back" ? "study-button study-button-primary" : "study-button border-transparent bg-transparent"}
-            onClick={() => onSide("back")}
-          >
-            Mặt sau
-          </button>
-        </div>
-        <label className="mb-5 flex items-center justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-          <span><strong className="block text-sm">Chỉnh riêng từng mặt</strong><span className="mt-1 block text-xs text-[var(--color-text-secondary)]">Tắt để font, cỡ chữ và kiểu chữ luôn giống nhau ở hai mặt.</span></span>
-          <input type="checkbox" checked={separateSides} aria-label="Chỉnh riêng từng mặt" onChange={(event) => {
-            const next = event.target.checked;
-            if (!next) setTemplate((previous) => copySideStyle(previous, activeSide));
-            onSeparateSides(next);
-          }}/>
-        </label>
-              <fieldset className="rounded-xl border border-[var(--color-border)] p-4">
-                <legend className="px-2 font-semibold">Nội dung {side === "back" ? "mặt sau" : "mặt trước"}</legend>
-                <div className="space-y-2">
-                  {activeSide === "back" && <label className="flex items-center gap-3">
-                    <input type="checkbox" checked={template.back.showFront} onChange={event => setTemplate(previous => ({ ...previous, back: { ...previous.back, showFront: event.target.checked } }))} />
-                    <span>Lặp lại câu hỏi trên mặt sau</span>
-                  </label>}
-                  {activeSide === "back" && <label className="flex items-center gap-3">
-                    <input type="checkbox" checked={template.back.showExamples} onChange={event => setTemplate(previous => ({ ...previous, back: { ...previous.back, showExamples: event.target.checked } }))} />
-                    <span>Hiện ví dụ</span>
-                  </label>}
-                  {candidates.map((field) => (
-                    <label key={field} className="flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={template[activeSide].fields.includes(field)}
-                        onChange={() => toggleField(activeSide, field)}
-                      />
-                      <span>{labelOf(field)}</span>
-                    </label>
-                  ))}
-                </div>
-                <p className="mt-3 text-xs leading-relaxed text-[var(--color-text-secondary)]">
-                  {activeSide === "back" ? 'Khi mặt sau chưa có cách đọc riêng, dùng cách đọc mặt trước. Bỏ chọn “Cách đọc” để ẩn trên mặt sau.' : 'Bỏ chọn “Cách đọc” để ẩn trên mặt trước.'}
-                </p>
-                {template[activeSide].fields.length > 1 && (
-                  <div className="mt-3 space-y-1 border-t border-[var(--color-border)] pt-3">
-                    {template[activeSide].fields.map((field, index) => (
-                      <div
-                        key={field}
-                        className="flex items-center justify-between rounded-lg bg-[var(--color-surface-alt)] px-3 py-2"
-                      >
-                        <span>
-                          <GripVertical className="mr-2 inline" size={15} />
-                          {labelOf(field)}
-                        </span>
-                        <span className="flex gap-1">
-                          <button
-                            className="study-button !p-1.5"
-                            disabled={index === 0}
-                            onClick={() => shiftField(activeSide, index, -1)}
-                            aria-label={`Đưa ${labelOf(field)} lên`}
-                          >
-                            <ArrowUp size={14} />
-                          </button>
-                          <button
-                            className="study-button !p-1.5"
-                            disabled={
-                              index === template[activeSide].fields.length - 1
-                            }
-                            onClick={() => shiftField(activeSide, index, 1)}
-                            aria-label={`Đưa ${labelOf(field)} xuống`}
-                          >
-                            <ArrowDown size={14} />
-                          </button>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </fieldset>
-            <fieldset className="rounded-xl border border-[var(--color-border)] p-4">
-              <legend className="px-2 font-semibold">Kiểu {side === "back" ? "mặt sau" : "mặt trước"}</legend>
-              <p className="mb-3 text-xs text-[var(--color-text-tertiary)]">Chuyển mặt ở khung xem trước để chỉnh riêng từng mặt.</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-              <label>
-                Chủ đề
-                <select
-                  className="study-input mt-1"
-                  value={activeStyle.theme}
-                  onChange={(event) => updateActiveStyle({ theme: event.target.value as DeckTemplateConfig[typeof activeSide]["style"]["theme"] })}
-                >
-                  <option value="paper">Giấy sáng</option>
-                  <option value="blue">Xanh nhạt</option>
-                  <option value="dark">Tối</option>
-                  <option value="system">Theo hệ thống</option>
-                </select>
-              </label>
-              <label>
-                Font chữ
-                <select
-                  className="study-input mt-1"
-                  value={activeStyle.fontFamily}
-                  aria-label="Font chữ"
-                  onChange={(event) => updateActiveStyle({ fontFamily: event.target.value as DeckTemplateConfig[typeof activeSide]["style"]["fontFamily"] })}
-                >
-                  <FontSelectOptions custom={customFonts.fonts} current={activeStyle.fontFamily} />
-                </select>
-              </label>
-              <div className="sm:col-span-2 grid gap-3 sm:grid-cols-3">
-                {([["bg", "Màu nền"], ["fg", "Màu chữ"], ["accent", "Màu nhấn"]] as const).map(([key, text]) => {
-                  const own = activeStyle.colors?.[key];
-                  return <div key={key} className="space-y-1">
-                    <span className="block text-sm">{text} {side === "back" ? "mặt sau" : "mặt trước"}</span>
-                    <div className="flex items-center gap-2">
-                      <input type="color" aria-label={`${text} ${side === "back" ? "mặt sau" : "mặt trước"}`} className="h-10 w-14 cursor-pointer rounded border border-[var(--color-border)] bg-transparent p-1"
-                        value={own ?? (key === "bg" ? "#faf7f1" : key === "fg" ? "#1f2937" : "#b45309")}
-                        onChange={(event) => updateActiveStyle({ colors: { ...activeStyle.colors, [key]: event.target.value } })} />
-                      <span className="min-w-0 flex-1 truncate text-xs text-[var(--color-text-secondary)]">{own ?? "Theo chủ đề"}</span>
-                      {own && <button type="button" className="study-button hit !min-h-9 !px-2 !py-1 !text-xs" aria-label={`Bỏ ${text.toLowerCase()} ${side === "back" ? "mặt sau" : "mặt trước"}`}
-                        onClick={() => { const { [key]: _drop, ...rest } = activeStyle.colors ?? {}; updateActiveStyle({ colors: Object.keys(rest).length ? rest : undefined }); }}>Bỏ</button>}
-                    </div>
-                  </div>;
-                })}
-              </div>
-              {dialogContrast && !dialogContrast.ok && <p role="status" className="sm:col-span-2 rounded-lg bg-[var(--color-warning-subtle)] px-3 py-2 text-sm text-[var(--color-warning)]">Chữ và nền chỉ đạt tương phản {dialogContrast.ratio.toFixed(1)}:1; khuyến nghị từ {MIN_CONTRAST}:1.</p>}
-              <label>
-                Cỡ chữ nhanh
-                <select
-                  className="study-input mt-1"
-                  value={activePreset}
-                  aria-label={`Cỡ chữ nhanh ${side === "back" ? "mặt sau" : "mặt trước"}`}
-                  onChange={(event) => {
-                    if (event.target.value === "custom") return;
-                    const fontScale = event.target.value as DeckTemplateConfig[typeof activeSide]["style"]["fontScale"];
-                    updateActiveStyle({ fontScale, fontSize: CARD_FONT_PRESETS[fontScale] });
-                  }}
-                >
-                  <option value="small">Nhỏ</option>
-                  <option value="medium">Vừa</option>
-                  <option value="large">Lớn</option>
-                  <option value="xlarge">Rất lớn</option>
-                  <option value="custom">Tùy chỉnh</option>
-                </select>
-              </label>
-              <label>
-                Cỡ chữ chính xác (px)
-                <span className="mt-1 grid grid-cols-[44px_minmax(64px,1fr)_44px] overflow-hidden rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] focus-within:ring-2 focus-within:ring-[var(--color-accent)]">
-                  <button
-                    type="button"
-                    className="grid min-h-11 w-11 shrink-0 place-items-center border-r border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]"
-                    aria-label="Giảm cỡ chữ"
-                    onClick={() => updateActiveStyle({ fontSize: clampFontSize(activeStyle.fontSize - 1) })}
-                  >
-                    <Minus size={17} />
-                  </button>
-                  <FontSizeInput
-                    key={activeSide}
-                    value={activeStyle.fontSize}
-                    label={`Cỡ chữ chính xác ${side === "back" ? "mặt sau" : "mặt trước"}`}
-                    onCommit={fontSize => updateActiveStyle({ fontSize })}
-                  />
-                  <button
-                    type="button"
-                    className="grid min-h-11 w-11 shrink-0 place-items-center border-l border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]"
-                    aria-label="Tăng cỡ chữ"
-                    onClick={() => updateActiveStyle({ fontSize: clampFontSize(activeStyle.fontSize + 1) })}
-                  >
-                    <Plus size={17} />
-                  </button>
-                </span>
-              </label>
-              <label className="flex items-center justify-between gap-3 sm:col-span-2">
-                <span>Tự phóng chữ ngắn<span className="block text-xs font-normal text-[var(--color-text-tertiary)]">Từ hoặc kanji ngắn được phóng to hơn cỡ đã chọn.</span></span>
-                <input type="checkbox" checked={Boolean(activeStyle.autoFit)} aria-label={`Tự phóng chữ ngắn ${side === "back" ? "mặt sau" : "mặt trước"}`} onChange={(event) => updateActiveStyle({ autoFit: event.target.checked })}/>
-              </label>
-              <div className="sm:col-span-2">
-                <span className="mb-1 block">Kiểu chữ</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={activeStyle.bold}
-                    className={activeStyle.bold ? "study-button study-button-primary" : "study-button"}
-                    onClick={() => updateActiveStyle({ bold: !activeStyle.bold })}
-                  >
-                    <Bold size={18} /> In đậm
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={activeStyle.italic}
-                    className={activeStyle.italic ? "study-button study-button-primary" : "study-button"}
-                    onClick={() => updateActiveStyle({ italic: !activeStyle.italic })}
-                  >
-                    <Italic size={18} /> In nghiêng
-                  </button>
-                </div>
-              </div>
-              <label>
-                Căn chữ
-                <select
-                  className="study-input mt-1"
-                  value={activeStyle.alignment}
-                  onChange={(event) => updateActiveStyle({ alignment: event.target.value as "left" | "center" })}
-                >
-                  <option value="center">Giữa</option>
-                  <option value="left">Trái</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                className="study-button self-end sm:col-span-2"
-                onClick={() => { setTemplate(previous => copySideStyle(previous, activeSide)); onSeparateSides(false); }}
-              >
-                <Copy size={17} /> Áp dụng kiểu này cho cả hai mặt
-              </button>
-              </div>
-            </fieldset>
+  const contrast = styleContrast({ theme: style.theme, colors: style.colors });
+  useEffect(() => { ensureFont(style.fontFamily); }, [style.fontFamily]);
+
+  return <div className="side-editor">
+    <div className="side-editor-bar">
+      <div className="side-editor-sides" role="tablist" aria-label="Chọn mặt thẻ để tùy chỉnh">
+        {(["front", "back"] as const).map(value => <button key={value} type="button" role="tab" aria-selected={side === value} onClick={() => onSide(value)}>
+          {value === "front" ? "Mặt trước" : "Mặt sau"}<span className="side-editor-count" aria-label={`${template[value].fields.length} trường`}>{template[value].fields.length}</span>
+        </button>)}
       </div>
-  );
+      <label className="side-editor-switch">
+        <input type="checkbox" role="switch" checked={separateSides} aria-label="Chỉnh riêng từng mặt" onChange={(event) => {
+          const next = event.target.checked;
+          if (!next) setTemplate((previous) => copySideStyle(previous, side));
+          onSeparateSides(next);
+        }}/>
+        <span aria-hidden="true">Chỉnh riêng từng mặt</span>
+      </label>
+    </div>
+
+    <fieldset className="side-editor-block">
+      <legend>Hiện trên {where}</legend>
+      <ul className="side-editor-fields">
+        {rows.map(field => {
+          const index = shown.indexOf(field);
+          const on = index >= 0;
+          return <li key={field} data-on={on || undefined}>
+            <label><input type="checkbox" checked={on} disabled={on && shown.length === 1} onChange={() => toggleField(field)}/><span>{labelOf(field)}</span></label>
+            {on && shown.length > 1 && <span className="side-editor-move">
+              <button type="button" disabled={index === 0} onClick={() => shiftField(index, -1)} aria-label={`Đưa ${labelOf(field)} lên`}><ArrowUp size={15}/></button>
+              <button type="button" disabled={index === shown.length - 1} onClick={() => shiftField(index, 1)} aria-label={`Đưa ${labelOf(field)} xuống`}><ArrowDown size={15}/></button>
+            </span>}
+          </li>;
+        })}
+      </ul>
+      {side === "back" && <div className="side-editor-fields side-editor-extras">
+        <label><input type="checkbox" checked={template.back.showFront} onChange={event => setTemplate(previous => ({ ...previous, back: { ...previous.back, showFront: event.target.checked } }))}/><span>Lặp lại câu hỏi trên mặt sau</span></label>
+        <label><input type="checkbox" checked={template.back.showExamples} onChange={event => setTemplate(previous => ({ ...previous, back: { ...previous.back, showExamples: event.target.checked } }))}/><span>Hiện ví dụ</span></label>
+      </div>}
+      <p className="side-editor-hint">{side === "back" ? "Mặt sau chưa có cách đọc riêng thì dùng cách đọc mặt trước." : "Bỏ tick “Cách đọc” để ẩn furigana trên mặt trước."}</p>
+    </fieldset>
+
+    <fieldset className="side-editor-block">
+      <legend>Kiểu {scope}</legend>
+      <label className="side-editor-label">Font chữ
+        <select className="study-input" value={style.fontFamily} aria-label="Font chữ" onChange={(event) => updateStyle({ fontFamily: event.target.value as CardSideStyle["fontFamily"] })}>
+          <FontSelectOptions custom={customFonts.fonts} current={style.fontFamily}/>
+        </select>
+      </label>
+      <div className="side-editor-label">Cỡ chữ
+        <div className="side-editor-size">
+          <div className="side-editor-chips" role="radiogroup" aria-label={`Cỡ chữ nhanh ${where}`}>
+            {SIZES.map(([scale, name]) => <button key={scale} type="button" role="radio" aria-checked={sizePreset === scale}
+              onClick={() => updateStyle({ fontScale: scale, fontSize: CARD_FONT_PRESETS[scale] })}>{name}</button>)}
+          </div>
+          <span className="side-editor-stepper">
+            <button type="button" aria-label="Giảm cỡ chữ" onClick={() => updateStyle({ fontSize: clampFontSize(style.fontSize - 1) })}><Minus size={16}/></button>
+            <FontSizeInput key={side} value={style.fontSize} label={`Cỡ chữ chính xác ${where}`} onCommit={fontSize => updateStyle({ fontSize })}/>
+            <button type="button" aria-label="Tăng cỡ chữ" onClick={() => updateStyle({ fontSize: clampFontSize(style.fontSize + 1) })}><Plus size={16}/></button>
+          </span>
+        </div>
+      </div>
+      <div className="side-editor-format">
+        <button type="button" className="side-editor-toggle" aria-pressed={style.bold} aria-label="In đậm" title="In đậm" onClick={() => updateStyle({ bold: !style.bold })}><Bold size={17}/></button>
+        <button type="button" className="side-editor-toggle" aria-pressed={style.italic} aria-label="In nghiêng" title="In nghiêng" onClick={() => updateStyle({ italic: !style.italic })}><Italic size={17}/></button>
+        <span className="side-editor-chips" role="radiogroup" aria-label="Căn chữ">
+          {([["center", "Giữa"], ["left", "Trái"]] as const).map(([value, name]) => <button key={value} type="button" role="radio" aria-checked={style.alignment === value} onClick={() => updateStyle({ alignment: value })}>Căn {name.toLowerCase()}</button>)}
+        </span>
+      </div>
+      <label className="side-editor-check">
+        <input type="checkbox" checked={Boolean(style.autoFit)} aria-label={`Tự phóng chữ ngắn ${where}`} onChange={(event) => updateStyle({ autoFit: event.target.checked })}/>
+        <span>Tự phóng to chữ ngắn <small>Từ hay kanji ngắn hiện to hơn cỡ đã chọn.</small></span>
+      </label>
+    </fieldset>
+
+    <fieldset className="side-editor-block">
+      <legend>Màu {scope}</legend>
+      <div className="side-editor-themes" role="radiogroup" aria-label="Chủ đề">
+        {THEMES.map(theme => <button key={theme.id} type="button" role="radio" aria-checked={style.theme === theme.id} onClick={() => updateStyle({ theme: theme.id })}>
+          <span className="side-editor-swatch" style={{ background: theme.bg, color: theme.fg }} aria-hidden="true">あ</span>{theme.name}
+        </button>)}
+      </div>
+      <div className="side-editor-colors">
+        {([["bg", "Nền"], ["fg", "Chữ"], ["accent", "Nhấn"]] as const).map(([key, text]) => {
+          const own = style.colors?.[key];
+          return <div key={key} className="side-editor-color" data-own={own ? true : undefined}>
+            <input type="color" aria-label={`Màu ${text.toLowerCase()} ${where}`}
+              value={own ?? (key === "bg" ? "#faf7f1" : key === "fg" ? "#1f2937" : "#b45309")}
+              onChange={(event) => updateStyle({ colors: { ...style.colors, [key]: event.target.value } })}/>
+            <span>{text}<small>{own ? own.toUpperCase() : "Theo chủ đề"}</small></span>
+            {own && <button type="button" aria-label={`Bỏ màu ${text.toLowerCase()} ${where}`} title="Về màu chủ đề"
+              onClick={() => { const { [key]: _drop, ...rest } = style.colors ?? {}; updateStyle({ colors: Object.keys(rest).length ? rest : undefined }); }}><X size={14}/></button>}
+          </div>;
+        })}
+      </div>
+      {contrast && !contrast.ok && <p role="status" className="side-editor-warning">Chữ và nền chỉ đạt tương phản {contrast.ratio.toFixed(1)}:1, nên từ {MIN_CONTRAST}:1 trở lên.</p>}
+    </fieldset>
+
+    <button type="button" className="study-button side-editor-copy" onClick={() => { setTemplate(previous => copySideStyle(previous, side)); onSeparateSides(false); }}>
+      <Copy size={16}/> Áp dụng kiểu này cho cả hai mặt
+    </button>
+  </div>;
 }

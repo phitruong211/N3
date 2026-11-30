@@ -55,10 +55,22 @@ try {
   assert.match(await tiles.nth(1).locator('[data-side="back"]').innerText(), /いぬ/, 'the back keeps its reading');
   await designer.getByRole('checkbox', { name: 'Cách đọc' }).check();
   // The quick size picker still works from the simple editor.
-  await designer.getByLabel('Cỡ chữ nhanh mặt trước').selectOption('xlarge');
+  const xlarge = designer.getByRole('radiogroup', { name: 'Cỡ chữ nhanh mặt trước' }).getByRole('radio', { name: 'Rất lớn' });
+  await xlarge.click();
+  assert.equal(await xlarge.getAttribute('aria-checked'), 'true');
+  assert.equal(await designer.getByRole('spinbutton', { name: 'Cỡ chữ chính xác mặt trước' }).inputValue(), '36');
+  // The side not being edited steps back in the grid.
+  assert.equal(await tiles.nth(0).locator('.card-designer-face').nth(1).evaluate(el => getComputedStyle(el).opacity), '0.45');
   await page.waitForTimeout(300);
   await mkdir('artifacts/card-designer', { recursive: true });
   await page.screenshot({ path: 'artifacts/card-designer/sides.png' });
+  // Scrolled down to the colours, the side switch stays pinned to the top of the panel with nothing above it.
+  const pane = designer.locator('.card-designer-pane');
+  await pane.evaluate(el => { el.scrollTop = 500; });
+  const [paneTop, barTop] = await Promise.all([pane.evaluate(el => el.getBoundingClientRect().top), designer.locator('.side-editor-bar').evaluate(el => el.getBoundingClientRect().top)]);
+  assert.ok(Math.abs(paneTop - barTop) <= 1, `bar pinned: pane ${paneTop}, bar ${barTop}`);
+  await page.screenshot({ path: 'artifacts/card-designer/sides-scrolled.png' });
+  await pane.evaluate(el => { el.scrollTop = 0; });
 
   // A preset changes the real card at once.
   await designer.getByRole('tab', { name: 'Mẫu' }).click();

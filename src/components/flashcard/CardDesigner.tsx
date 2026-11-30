@@ -108,8 +108,8 @@ export function CardDesigner({ deckName, config, cards, startCardId, canEditCard
 
     <div className="card-designer-body">
       <section className="card-designer-stage" aria-label={`Tất cả thẻ (${pool.length})`}>
-        <p className="card-designer-stage-note">{pool.length} thẻ · mặt trước và mặt sau. Mọi thay đổi ở phần tùy chỉnh hiện ngay trên từng thẻ; chọn một thẻ để sửa riêng nó ở tab “Thẻ này”.</p>
-        <div ref={grid} className="card-designer-grid">
+        <p className="card-designer-stage-note"><b>{pool.length} thẻ</b> · thay đổi hiện ngay trên mọi thẻ. Bấm một thẻ để sửa riêng nó ở tab “Thẻ này”.</p>
+        <div ref={grid} className="card-designer-grid" data-edit-side={tab === "sides" ? side : undefined}>
           {pool.slice(0, shown).map((item, i) => {
             const view = edits[item.id] ?? item;
             return <div key={item.id} className="card-designer-tile" data-selected={i === index || undefined}>
@@ -157,7 +157,7 @@ export function CardDesigner({ deckName, config, cards, startCardId, canEditCard
           </>}
 
           {tab === "sides" && <>
-            <p className="study-copy">Chọn mặt, tick trường muốn hiện và chỉnh chữ. Áp dụng cho {usage} thẻ loại <b>{type.name}</b>; bên cạnh hiện ngay từng thẻ.</p>
+            <p className="study-copy">Áp dụng cho {usage} thẻ loại <b>{type.name}</b>.</p>
             <SideEditor template={template} setTemplate={setTemplate} side={side} onSide={setSide} separateSides={separateSides} onSeparateSides={setSeparateSides}/>
           </>}
 

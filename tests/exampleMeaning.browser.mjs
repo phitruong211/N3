@@ -88,14 +88,14 @@ try {
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/__example-test__?builtin=1`);
   await page.getByRole('button', { name: 'Thêm tùy chọn' }).click(); await page.getByRole('menuitem', { name: 'Giao diện thẻ' }).click();
   await page.getByRole('tab', { name: 'Mặt sau', exact: true }).click();
-  await page.getByLabel(/Cỡ chữ nhanh mặt sau/).selectOption('small');
+  await page.getByRole('radiogroup', { name: /Cỡ chữ nhanh mặt sau/ }).getByRole('radio', { name: 'Nhỏ' }).click();
   await page.getByLabel('Hiện ví dụ', { exact: true }).uncheck();
   await page.getByRole('button', { name: 'Lưu tùy chỉnh', exact: true }).click();
   await page.getByRole('dialog', { name: 'Tùy chỉnh bộ thẻ' }).waitFor({ state: 'detached' });
   await page.reload();
   await page.getByRole('button', { name: 'Thêm tùy chọn' }).click(); await page.getByRole('menuitem', { name: 'Giao diện thẻ' }).click();
   await page.getByRole('tab', { name: 'Mặt sau', exact: true }).click();
-  assert.equal(await page.getByLabel(/Cỡ chữ nhanh mặt sau/).inputValue(), 'small');
+  assert.equal(await page.getByRole('radiogroup', { name: /Cỡ chữ nhanh mặt sau/ }).getByRole('radio', { name: 'Nhỏ' }).getAttribute('aria-checked'), 'true');
   assert.equal(await page.getByLabel('Hiện ví dụ', { exact: true }).isChecked(), false);
   await page.getByRole('button', { name: 'Hủy', exact: true }).click();
   await page.locator('div[role="button"][aria-label="Hiện đáp án"]').click();
