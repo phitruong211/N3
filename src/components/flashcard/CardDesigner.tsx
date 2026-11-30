@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ImportedCard } from "@/lib/ankiImport";
-import { mergeSideStyle, noteTypeIdForKind, noteTypeOf, resolveTemplate, type CardField, type DeckConfig } from "@/lib/deckFormat";
+import { applyResolvedTemplate, mergeSideStyle, noteTypeIdForKind, noteTypeOf, resolveTemplate, type CardField, type DeckConfig } from "@/lib/deckFormat";
 import { CARD_PRESETS, activePreset, applyPreset } from "@/lib/cardPresets";
 import { surfaceStyle } from "@/lib/cardSurface";
 import { fontStack } from "@/lib/fontRegistry";
 import { X } from "@/components/ui/icons";
-import { CardFace } from "./CardPresentation";
+import { CardFace, SideEditor } from "./CardPresentation";
+import { hasSeparateSideStyles } from "@/lib/cardAppearance";
 import { CardFields } from "./CardFields";
 import { NoteTypeEditor } from "./NoteTypeEditor";
 import { StyleEditor } from "./StyleEditor";
 import "./studySession.css";
 
-type Tab = "look" | "layout" | "deck" | "card";
-const TABS: Array<[Tab, string]> = [["look", "Mẫu"], ["layout", "Bố cục & trường"], ["deck", "Kiểu cả bộ"], ["card", "Thẻ này"]];
+type Tab = "sides" | "look" | "card" | "advanced";
+const TABS: Array<[Tab, string]> = [["sides", "Mặt trước & sau"], ["look", "Mẫu"], ["card", "Thẻ này"], ["advanced", "Nâng cao"]];
 
 const SAMPLE: ImportedCard = {
   id: "preview", front: "日本語を勉強する", back: "Học tiếng Nhật", reading: "にほんごをべんきょうする", backReading: "",
@@ -66,19 +67,30 @@ export function CardDesigner({ deckName, config, cards, startCardId, canEditCard
   const [edits, setEdits] = useState<Record<string, ImportedCard>>({});
   const [index, setIndex] = useState(() => Math.max(0, pool.findIndex(card => card.id === startCardId)));
   const [shown, setShown] = useState(() => Math.max(PAGE, index + 1));
-  const [tab, setTab] = useState<Tab>("look");
+  const [tab, setTab] = useState<Tab>("sides");
+  const [side, setSide] = useState<"front" | "back">("front");
   // Faces are drawn at study size and zoomed to fill their column, so the preview reads like the real card.
   const grid = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = grid.current;
     if (!element) return;
-    const observer = new ResizeObserver(([entry]) => element.style.setProperty("--thumb-zoom", String(Math.min(.8, Math.max(.28, (entry.contentRect.width - 46) / 1120)))));
+    let frame = 0;
+    // Next frame, so a scrollbar the new size brings does not re-enter the observer in the same frame.
+    const observer = new ResizeObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => element.style.setProperty("--thumb-zoom", String(Math.min(.8, Math.max(.28, (entry.contentRect.width - 46) / 1120)))));
+    });
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, []);
 
   const card = edits[pool[index].id] ?? pool[index];
   const type = noteTypeOf(draft, card.noteType ?? noteTypeIdForKind(card.kind));
+  const template = resolveTemplate(draft, type.id);
+  const [separateSides, setSeparateSides] = useState(() => hasSeparateSideStyles(template));
+  // The simple editor works on one note type's resolved layout, the same shape the old "Tùy chỉnh bộ thẻ" dialog edited.
+  const setTemplate = (update: (previous: typeof template) => typeof template) =>
+    setDraft(previous => applyResolvedTemplate(previous, type.id, update(resolveTemplate(previous, type.id))));
   const usage = useMemo(() => pool.filter(item => noteTypeOf(draft, item.noteType ?? noteTypeIdForKind(item.kind)).id === type.id).length, [pool, draft, type.id]);
   const changed = Object.values(edits).filter(edit => JSON.stringify(edit) !== JSON.stringify(pool.find(item => item.id === edit.id)));
   const dirty = JSON.stringify(draft) !== JSON.stringify(config) || changed.length > 0;
@@ -144,14 +156,18 @@ export function CardDesigner({ deckName, config, cards, startCardId, canEditCard
             {!current && <p className="text-xs text-[var(--color-text-tertiary)]">Bộ này đang dùng kiểu tự chỉnh. Chọn một mẫu sẽ thay kiểu chung của bộ và của loại thẻ.</p>}
           </>}
 
-          {tab === "layout" && <>
-            <p className="study-copy">Loại thẻ <b>{type.name}</b> · dùng cho {usage} thẻ trong bộ. Chọn trường hiện ở mỗi mặt, thứ tự, và giao diện riêng của từng trường.</p>
-            <NoteTypeEditor type={type} deckStyle={draft.style} onChange={next => setDraft({ ...draft, noteTypes: draft.noteTypes.map(item => item.id === next.id ? next : item) })}/>
+          {tab === "sides" && <>
+            <p className="study-copy">Chọn mặt, tick trường muốn hiện và chỉnh chữ. Áp dụng cho {usage} thẻ loại <b>{type.name}</b>; bên cạnh hiện ngay từng thẻ.</p>
+            <SideEditor template={template} setTemplate={setTemplate} side={side} onSide={setSide} separateSides={separateSides} onSeparateSides={setSeparateSides}/>
           </>}
 
-          {tab === "deck" && <>
-            <p className="study-copy">Kiểu chung cho mọi thẻ trong bộ. Loại thẻ, từng mặt và từng trường có thể ghi đè.</p>
-            <StyleEditor label="Kiểu cả bộ" value={draft.style} onChange={next => setDraft(({ style: _drop, ...rest }) => next ? { ...rest, style: next } : rest as DeckConfig)}/>
+          {tab === "advanced" && <>
+            <p className="study-copy">Thêm, đổi tên, đổi kiểu trường và giao diện riêng từng trường của loại thẻ <b>{type.name}</b>. Thường không cần: tab “Mặt trước & sau” đủ cho việc chỉnh hằng ngày.</p>
+            <NoteTypeEditor type={type} deckStyle={draft.style} onChange={next => setDraft({ ...draft, noteTypes: draft.noteTypes.map(item => item.id === next.id ? next : item) })}/>
+            <details className="rounded-xl border border-[var(--color-border)] p-3">
+              <summary className="cursor-pointer font-semibold">Kiểu chung cả bộ</summary>
+              <div className="mt-3"><StyleEditor label="Kiểu cả bộ" value={draft.style} onChange={next => setDraft(({ style: _drop, ...rest }) => next ? { ...rest, style: next } : rest as DeckConfig)}/></div>
+            </details>
           </>}
 
           {tab === "card" && canEditCard && <>

@@ -47,7 +47,21 @@ try {
   const preview = designer.locator('.card-designer-tile[data-selected] .card-designer-card[data-side="front"]');
   assert.match(await preview.innerText(), /猫/);
 
+  // The designer opens on the simple side editor: untick a field on the front and every card's front loses it.
+  assert.equal(await designer.getByRole('tab', { name: 'Mặt trước & sau' }).getAttribute('aria-selected'), 'true');
+  assert.equal(await tiles.nth(1).locator('[data-side="front"] rt').count(), 1);
+  await designer.getByRole('checkbox', { name: 'Cách đọc' }).uncheck();
+  assert.equal(await designer.locator('.card-designer-card[data-side="front"] rt').count(), 0);
+  assert.match(await tiles.nth(1).locator('[data-side="back"]').innerText(), /いぬ/, 'the back keeps its reading');
+  await designer.getByRole('checkbox', { name: 'Cách đọc' }).check();
+  // The quick size picker still works from the simple editor.
+  await designer.getByLabel('Cỡ chữ nhanh mặt trước').selectOption('xlarge');
+  await page.waitForTimeout(300);
+  await mkdir('artifacts/card-designer', { recursive: true });
+  await page.screenshot({ path: 'artifacts/card-designer/sides.png' });
+
   // A preset changes the real card at once.
+  await designer.getByRole('tab', { name: 'Mẫu' }).click();
   await designer.getByRole('button', { name: /Thư pháp/ }).click();
   assert.equal(await preview.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(244, 236, 218)');
   assert.equal(await designer.getByRole('button', { name: /Thư pháp/ }).getAttribute('aria-pressed'), 'true');
@@ -60,7 +74,7 @@ try {
   await designer.getByRole('button', { name: /^2\./ }).click();
   assert.match(await preview.innerText(), /犬/);
   assert.equal(await tiles.nth(1).getAttribute('data-selected'), 'true');
-  await designer.getByRole('tab', { name: 'Bố cục & trường' }).click();
+  await designer.getByRole('tab', { name: 'Nâng cao' }).click();
   await designer.getByRole('button', { name: 'Thêm trường' }).waitFor();
   // The panel is narrow beside the grid: every field name input must still be readable, not squeezed.
   const nameWidths = await designer.locator('section[aria-label="Các trường"] input:not([type])').evaluateAll(inputs => inputs.map(input => input.getBoundingClientRect().width));

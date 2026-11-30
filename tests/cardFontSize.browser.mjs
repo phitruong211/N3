@@ -47,7 +47,7 @@ try {
   const before = await frontSize();
 
   // One size for the whole front: every card, whatever its length, shows at exactly that size.
-  await designer.getByRole('tab', { name: 'Bố cục & trường' }).click();
+  await designer.getByRole('tab', { name: 'Nâng cao' }).click();
   const sizeInput = designer.getByLabel('Cùng một cỡ chữ cho mọi chữ mặt trước');
   await sizeInput.fill('40');
   await designer.getByRole('button', { name: 'Đồng bộ cỡ chữ mặt trước' }).click();

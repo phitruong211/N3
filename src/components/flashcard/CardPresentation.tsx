@@ -334,6 +334,113 @@ export function DeckCustomizeDialog({
     notes: "Ghi chú sẽ xuất hiện ở đây.",
     kind: "vocabulary" as const,
   };
+  const activeSide = previewBack ? "back" : "front";
+  const activeStyle = template[activeSide].style;
+  const themeClass =
+    activeStyle.theme === "dark"
+      ? "bg-slate-900 text-white"
+      : activeStyle.theme === "blue"
+        ? "bg-blue-50 text-slate-900"
+        : "bg-[var(--color-surface)] text-[var(--color-text)]";
+  return (
+    <dialog
+      ref={dialog}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onCancel();
+      }}
+      className="m-0 h-dvh w-screen max-w-none max-h-none fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tùy chỉnh bộ thẻ"
+    >
+      <div className="max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl bg-[var(--color-bg)] p-4 shadow-2xl sm:rounded-2xl sm:p-6">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div>
+            <p className="study-eyebrow">TÙY CHỈNH BỘ THẺ</p>
+            <h2 className="text-xl font-bold">{deck.name}</h2>
+          </div>
+          <button
+            className="study-button !p-2"
+            onClick={onCancel}
+            aria-label="Đóng"
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
+          <div className="space-y-5">
+            {cardDraft && (
+              <fieldset className="rounded-xl border border-[var(--color-border)] p-4">
+                <legend className="px-2 font-semibold">Nội dung thẻ hiện tại</legend>
+                <p className="mb-3 text-xs text-[var(--color-text-tertiary)]">
+                  Chỉnh trực tiếp thẻ import đang học. Nội dung sẽ được lưu cùng bộ thẻ.
+                </p>
+                <CardFields key={cardDraft.id} card={cardDraft} noteTypes={noteTypes} onChange={setCardDraft} compact showPreview={false} />
+              </fieldset>
+            )}
+            <SideEditor template={template} setTemplate={setTemplate} side={activeSide} onSide={side => setPreviewBack(side === "back")} separateSides={separateSides} onSeparateSides={setSeparateSides}/>
+          </div>
+          <div className="lg:sticky lg:top-0 lg:self-start">
+            <div
+              className={`flex min-h-80 items-center rounded-2xl border border-[var(--color-border)] p-6 shadow-sm ${themeClass}`}
+              style={surfaceStyle(mergeSideStyle(activeStyle, cardDraft?.style ?? example.style))}
+            >
+              <CardFace
+                card={example}
+                deckName={deck.name}
+                fields={
+                  previewBack ? template.back.fields : template.front.fields
+                }
+                template={template}
+                side={activeSide}
+              />
+            </div>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-[var(--color-border)] pt-4">
+          <button
+            className="study-button"
+            disabled={busy}
+            onClick={() => { setTemplate(defaultDeckTemplate()); setSeparateSides(false); }}
+          >
+            Khôi phục mặc định
+          </button>
+          {error && <p role="alert" className="w-full text-sm text-[var(--color-error)]">{error}</p>}
+          <button className="study-button" disabled={busy} onClick={onCancel}>
+            Hủy
+          </button>
+          <button
+            className="study-button study-button-primary"
+            disabled={
+              busy ||
+              !template.front.fields.length ||
+              !template.back.fields.length ||
+              !!cardDraft && (!cardDraft.front.trim() || !cardDraft.back.trim())
+            }
+            onClick={() => onSave(template, cardDraft)}
+          >
+            Lưu tùy chỉnh
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+/**
+ * What each side shows and how it looks: a Mặt trước / Mặt sau switch, a checklist of fields in order, and one set of
+ * style controls that edits both sides together unless "Chỉnh riêng từng mặt" is on.
+ */
+export function SideEditor({ template, setTemplate, side, onSide, separateSides, onSeparateSides }: {
+  template: DeckTemplateConfig;
+  setTemplate: (update: (previous: DeckTemplateConfig) => DeckTemplateConfig) => void;
+  side: "front" | "back";
+  onSide: (side: "front" | "back") => void;
+  separateSides: boolean;
+  onSeparateSides: (separate: boolean) => void;
+}) {
+  const activeSide = side;
   const labelOf = (field: CardField) => field.startsWith("field:") ? template.fieldLabels?.[field.slice(6)] ?? field.slice(6) : fieldLabels[field];
   const candidates: CardField[] = [
     "front",
@@ -367,7 +474,6 @@ export function DeckCustomizeDialog({
     fields.splice(target, 0, field);
     updateFields(side, fields);
   };
-  const activeSide = previewBack ? "back" : "front";
   const activeStyle = template[activeSide].style;
   const activePreset = (Object.entries(CARD_FONT_PRESETS) as Array<[DeckTemplateConfig[typeof activeSide]["style"]["fontScale"], number]>)
     .find(([, size]) => size === activeStyle.fontSize)?.[0] || "custom";
@@ -383,54 +489,24 @@ export function DeckCustomizeDialog({
   const customFonts = useCustomFonts();
   const dialogContrast = styleContrast({ theme: activeStyle.theme, colors: activeStyle.colors });
   useEffect(() => { ensureFont(activeStyle.fontFamily); }, [activeStyle.fontFamily]);
-  const themeClass =
-    activeStyle.theme === "dark"
-      ? "bg-slate-900 text-white"
-      : activeStyle.theme === "blue"
-        ? "bg-blue-50 text-slate-900"
-        : "bg-[var(--color-surface)] text-[var(--color-text)]";
   return (
-    <dialog
-      ref={dialog}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) onCancel();
-      }}
-      className="m-0 h-dvh w-screen max-w-none max-h-none fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Tùy chỉnh bộ thẻ"
-    >
-      <div className="max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl bg-[var(--color-bg)] p-4 shadow-2xl sm:rounded-2xl sm:p-6">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div>
-            <p className="study-eyebrow">TÙY CHỈNH BỘ THẺ</p>
-            <h2 className="text-xl font-bold">{deck.name}</h2>
-          </div>
-          <button
-            className="study-button !p-2"
-            onClick={onCancel}
-            aria-label="Đóng"
-          >
-            <X size={20} />
-          </button>
-        </div>
+      <div className="space-y-5">
         <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-[var(--color-surface-alt)] p-1" role="tablist" aria-label="Chọn mặt thẻ để tùy chỉnh">
           <button
             type="button"
             role="tab"
-            aria-selected={!previewBack}
-            className={!previewBack ? "study-button study-button-primary" : "study-button border-transparent bg-transparent"}
-            onClick={() => setPreviewBack(false)}
+            aria-selected={side === "front"}
+            className={side === "front" ? "study-button study-button-primary" : "study-button border-transparent bg-transparent"}
+            onClick={() => onSide("front")}
           >
             Mặt trước
           </button>
           <button
             type="button"
             role="tab"
-            aria-selected={previewBack}
-            className={previewBack ? "study-button study-button-primary" : "study-button border-transparent bg-transparent"}
-            onClick={() => setPreviewBack(true)}
+            aria-selected={side === "back"}
+            className={side === "back" ? "study-button study-button-primary" : "study-button border-transparent bg-transparent"}
+            onClick={() => onSide("back")}
           >
             Mặt sau
           </button>
@@ -440,22 +516,11 @@ export function DeckCustomizeDialog({
           <input type="checkbox" checked={separateSides} aria-label="Chỉnh riêng từng mặt" onChange={(event) => {
             const next = event.target.checked;
             if (!next) setTemplate((previous) => copySideStyle(previous, activeSide));
-            setSeparateSides(next);
+            onSeparateSides(next);
           }}/>
         </label>
-        <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
-          <div className="space-y-5">
-            {cardDraft && (
               <fieldset className="rounded-xl border border-[var(--color-border)] p-4">
-                <legend className="px-2 font-semibold">Nội dung thẻ hiện tại</legend>
-                <p className="mb-3 text-xs text-[var(--color-text-tertiary)]">
-                  Chỉnh trực tiếp thẻ import đang học. Nội dung sẽ được lưu cùng bộ thẻ.
-                </p>
-                <CardFields key={cardDraft.id} card={cardDraft} noteTypes={noteTypes} onChange={setCardDraft} compact showPreview={false} />
-              </fieldset>
-            )}
-              <fieldset className="rounded-xl border border-[var(--color-border)] p-4">
-                <legend className="px-2 font-semibold">Nội dung {previewBack ? "mặt sau" : "mặt trước"}</legend>
+                <legend className="px-2 font-semibold">Nội dung {side === "back" ? "mặt sau" : "mặt trước"}</legend>
                 <div className="space-y-2">
                   {activeSide === "back" && <label className="flex items-center gap-3">
                     <input type="checkbox" checked={template.back.showFront} onChange={event => setTemplate(previous => ({ ...previous, back: { ...previous.back, showFront: event.target.checked } }))} />
@@ -516,7 +581,7 @@ export function DeckCustomizeDialog({
                 )}
               </fieldset>
             <fieldset className="rounded-xl border border-[var(--color-border)] p-4">
-              <legend className="px-2 font-semibold">Kiểu {previewBack ? "mặt sau" : "mặt trước"}</legend>
+              <legend className="px-2 font-semibold">Kiểu {side === "back" ? "mặt sau" : "mặt trước"}</legend>
               <p className="mb-3 text-xs text-[var(--color-text-tertiary)]">Chuyển mặt ở khung xem trước để chỉnh riêng từng mặt.</p>
               <div className="grid gap-3 sm:grid-cols-2">
               <label>
@@ -547,13 +612,13 @@ export function DeckCustomizeDialog({
                 {([["bg", "Màu nền"], ["fg", "Màu chữ"], ["accent", "Màu nhấn"]] as const).map(([key, text]) => {
                   const own = activeStyle.colors?.[key];
                   return <div key={key} className="space-y-1">
-                    <span className="block text-sm">{text} {previewBack ? "mặt sau" : "mặt trước"}</span>
+                    <span className="block text-sm">{text} {side === "back" ? "mặt sau" : "mặt trước"}</span>
                     <div className="flex items-center gap-2">
-                      <input type="color" aria-label={`${text} ${previewBack ? "mặt sau" : "mặt trước"}`} className="h-10 w-14 cursor-pointer rounded border border-[var(--color-border)] bg-transparent p-1"
+                      <input type="color" aria-label={`${text} ${side === "back" ? "mặt sau" : "mặt trước"}`} className="h-10 w-14 cursor-pointer rounded border border-[var(--color-border)] bg-transparent p-1"
                         value={own ?? (key === "bg" ? "#faf7f1" : key === "fg" ? "#1f2937" : "#b45309")}
                         onChange={(event) => updateActiveStyle({ colors: { ...activeStyle.colors, [key]: event.target.value } })} />
                       <span className="min-w-0 flex-1 truncate text-xs text-[var(--color-text-secondary)]">{own ?? "Theo chủ đề"}</span>
-                      {own && <button type="button" className="study-button hit !min-h-9 !px-2 !py-1 !text-xs" aria-label={`Bỏ ${text.toLowerCase()} ${previewBack ? "mặt sau" : "mặt trước"}`}
+                      {own && <button type="button" className="study-button hit !min-h-9 !px-2 !py-1 !text-xs" aria-label={`Bỏ ${text.toLowerCase()} ${side === "back" ? "mặt sau" : "mặt trước"}`}
                         onClick={() => { const { [key]: _drop, ...rest } = activeStyle.colors ?? {}; updateActiveStyle({ colors: Object.keys(rest).length ? rest : undefined }); }}>Bỏ</button>}
                     </div>
                   </div>;
@@ -565,7 +630,7 @@ export function DeckCustomizeDialog({
                 <select
                   className="study-input mt-1"
                   value={activePreset}
-                  aria-label={`Cỡ chữ nhanh ${previewBack ? "mặt sau" : "mặt trước"}`}
+                  aria-label={`Cỡ chữ nhanh ${side === "back" ? "mặt sau" : "mặt trước"}`}
                   onChange={(event) => {
                     if (event.target.value === "custom") return;
                     const fontScale = event.target.value as DeckTemplateConfig[typeof activeSide]["style"]["fontScale"];
@@ -593,7 +658,7 @@ export function DeckCustomizeDialog({
                   <FontSizeInput
                     key={activeSide}
                     value={activeStyle.fontSize}
-                    label={`Cỡ chữ chính xác ${previewBack ? "mặt sau" : "mặt trước"}`}
+                    label={`Cỡ chữ chính xác ${side === "back" ? "mặt sau" : "mặt trước"}`}
                     onCommit={fontSize => updateActiveStyle({ fontSize })}
                   />
                   <button
@@ -608,7 +673,7 @@ export function DeckCustomizeDialog({
               </label>
               <label className="flex items-center justify-between gap-3 sm:col-span-2">
                 <span>Tự phóng chữ ngắn<span className="block text-xs font-normal text-[var(--color-text-tertiary)]">Từ hoặc kanji ngắn được phóng to hơn cỡ đã chọn.</span></span>
-                <input type="checkbox" checked={Boolean(activeStyle.autoFit)} aria-label={`Tự phóng chữ ngắn ${previewBack ? "mặt sau" : "mặt trước"}`} onChange={(event) => updateActiveStyle({ autoFit: event.target.checked })}/>
+                <input type="checkbox" checked={Boolean(activeStyle.autoFit)} aria-label={`Tự phóng chữ ngắn ${side === "back" ? "mặt sau" : "mặt trước"}`} onChange={(event) => updateActiveStyle({ autoFit: event.target.checked })}/>
               </label>
               <div className="sm:col-span-2">
                 <span className="mb-1 block">Kiểu chữ</span>
@@ -645,56 +710,12 @@ export function DeckCustomizeDialog({
               <button
                 type="button"
                 className="study-button self-end sm:col-span-2"
-                onClick={() => { setTemplate(previous => copySideStyle(previous, activeSide)); setSeparateSides(false); }}
+                onClick={() => { setTemplate(previous => copySideStyle(previous, activeSide)); onSeparateSides(false); }}
               >
                 <Copy size={17} /> Áp dụng kiểu này cho cả hai mặt
               </button>
               </div>
             </fieldset>
-          </div>
-          <div className="lg:sticky lg:top-0 lg:self-start">
-            <div
-              className={`flex min-h-80 items-center rounded-2xl border border-[var(--color-border)] p-6 shadow-sm ${themeClass}`}
-              style={surfaceStyle(mergeSideStyle(activeStyle, cardDraft?.style ?? example.style))}
-            >
-              <CardFace
-                card={example}
-                deckName={deck.name}
-                fields={
-                  previewBack ? template.back.fields : template.front.fields
-                }
-                template={template}
-                side={activeSide}
-              />
-            </div>
-          </div>
-        </div>
-        <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-[var(--color-border)] pt-4">
-          <button
-            className="study-button"
-            disabled={busy}
-            onClick={() => { setTemplate(defaultDeckTemplate()); setSeparateSides(false); }}
-          >
-            Khôi phục mặc định
-          </button>
-          {error && <p role="alert" className="w-full text-sm text-[var(--color-error)]">{error}</p>}
-          <button className="study-button" disabled={busy} onClick={onCancel}>
-            Hủy
-          </button>
-          <button
-            className="study-button study-button-primary"
-            disabled={
-              busy ||
-              !template.front.fields.length ||
-              !template.back.fields.length ||
-              !!cardDraft && (!cardDraft.front.trim() || !cardDraft.back.trim())
-            }
-            onClick={() => onSave(template, cardDraft)}
-          >
-            Lưu tùy chỉnh
-          </button>
-        </div>
       </div>
-    </dialog>
   );
 }
