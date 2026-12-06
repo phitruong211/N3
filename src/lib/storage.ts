@@ -227,6 +227,7 @@ export function createLearningStorage(scope: StorageScope) {
     srsGoodMinutes: 10,
     srsDesiredRetention: 0.9,
     reducedMotion: false,
+    discordUserId: '',
   };
 
   function getSettings(): AppSettings {
