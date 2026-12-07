@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { inDiscordActivity } from '@/lib/discordActivity';
 
 const CLIENT_ID: string = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
 const SCRIPT_URL = 'https://accounts.google.com/gsi/client';
@@ -21,7 +22,8 @@ function loadGoogle(): Promise<GoogleId> {
   return scriptPromise;
 }
 
-export const googleEnabled = Boolean(CLIENT_ID);
+// Google's popup cannot open inside a Discord Activity.
+export const googleEnabled = Boolean(CLIENT_ID) && !inDiscordActivity;
 
 /** Google's own button; hands the ID token to `onCredential`. Renders nothing without VITE_GOOGLE_CLIENT_ID. */
 export function GoogleButton({ onCredential, text = 'continue_with', disabled = false }: { onCredential: (idToken: string) => void; text?: 'continue_with' | 'signin_with' | 'signup_with'; disabled?: boolean }) {

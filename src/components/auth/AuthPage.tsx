@@ -4,6 +4,8 @@ import { BrandMark } from '@/components/ui/BrandMark';
 import { Seal } from '@/components/ui/Seal';
 import { useAuth } from '@/hooks/useAuth';
 import { GoogleButton, googleEnabled } from './GoogleButton';
+import { DiscordSignIn } from './DiscordActivity';
+import { inDiscordActivity } from '@/lib/discordActivity';
 import './auth.css';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -23,13 +25,16 @@ export function AuthPage({ initialMode = 'login', compact = false }: { initialMo
     event.preventDefault();
     await run(() => mode === 'login' ? signIn(email, password) : signUp(email, password, displayName));
   }
+  function goHome() {
+    setPrompt(null);
+    if (!compact || !/^\/shared\/(?:groups\/)?[^/]+\/?$/.test(location.pathname)) navigate('/today', { replace: true });
+  }
   async function run(action: () => Promise<void>) {
     if (busy) return;
     setBusy(true); setError('');
     try {
       await action();
-      setPrompt(null);
-      if (!compact || !/^\/shared\/(?:groups\/)?[^/]+\/?$/.test(location.pathname)) navigate('/today', { replace: true });
+      goHome();
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Không thể kết nối máy chủ.'); }
     finally { setBusy(false); }
   }
@@ -46,6 +51,7 @@ export function AuthPage({ initialMode = 'login', compact = false }: { initialMo
     <div className="auth-welcome">KHÔNG GIAN HỌC TẬP CỦA BẠN <span>✳</span></div>
     <div className="auth-form-wrap">
       <div className="auth-heading"><p className="auth-eyebrow">{mode === 'login' ? 'RẤT VUI ĐƯỢC GẶP LẠI BẠN' : 'MỘT KHỞI ĐẦU MỚI'}</p><h2>{mode === 'login' ? 'Chào bạn trở lại.' : 'Bắt đầu hành trình.'}</h2><span className="auth-rule"/><p>{mode === 'login' ? 'Bộ thẻ và lịch ôn đang chờ. Cùng học tiếp nhé.' : 'Tạo không gian học tiếng Nhật của riêng bạn.'}</p></div>
+      {inDiscordActivity && !compact && <DiscordSignIn onSignedIn={goHome}/>}
       <div className="auth-tabs"><button disabled={busy} aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setError(''); setShowPassword(false); }}><LogIn size={16}/>Đăng nhập</button><button disabled={busy} aria-pressed={mode === 'register'} onClick={() => { setMode('register'); setError(''); setShowPassword(false); }}>Đăng ký</button></div>
       <form className="auth-form" onSubmit={submit} aria-busy={busy}>
         <fieldset disabled={busy} className="space-y-5">
@@ -58,7 +64,7 @@ export function AuthPage({ initialMode = 'login', compact = false }: { initialMo
       </form>
       {googleEnabled && <><div className="auth-divider"><span>hoặc</span></div>
       <GoogleButton disabled={busy} text={mode === 'login' ? 'signin_with' : 'signup_with'} onCredential={idToken => void run(() => signInWithGoogle(idToken))}/></>}
-      {!googleEnabled && import.meta.env.DEV && <p className="auth-hint mt-4">Nút Google đang ẩn: đặt VITE_GOOGLE_CLIENT_ID trong .env.local rồi chạy lại npm run dev.</p>}
+      {!googleEnabled && !inDiscordActivity && import.meta.env.DEV && <p className="auth-hint mt-4">Nút Google đang ẩn: đặt VITE_GOOGLE_CLIENT_ID trong .env.local rồi chạy lại npm run dev.</p>}
       <button type="button" className="study-button w-full mt-4" disabled={busy && !compact} onClick={() => {
         if (compact) setPrompt(null);
         else { enterGuest(); navigate('/today', { replace: true }); }

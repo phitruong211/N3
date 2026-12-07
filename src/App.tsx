@@ -13,6 +13,8 @@ import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { hasSession } from '@/lib/api';
 import { AuthPage } from '@/components/auth/AuthPage';
 import { AuthDialog, SessionNotices } from '@/components/auth/AuthDialog';
+import { DiscordAutoLink } from '@/components/auth/DiscordActivity';
+import { inDiscordActivity } from '@/lib/discordActivity';
 import { NotFoundPage } from '@/components/layout/NotFoundPage';
 import { resolveInitialPath } from '@/lib/navigation';
 import { LibraryLayout } from '@/components/library/LibraryLayout';
@@ -134,5 +136,5 @@ function AuthGate() {
   if (loading) return <AppLoading fullScreen message="Đang mở không gian học của bạn…"/>;
   if (!user && restoreError && hasSession()) return <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 bg-[var(--color-bg)]"><p className="study-copy max-w-md text-center" role="alert">{restoreError}</p><button className="study-button study-button-primary" onClick={retryRestore}>Thử kết nối lại</button></div>;
   if (mode === 'unauthenticated') return wantsGuest ? <AppLoading fullScreen message="Đang mở không gian học…"/> : <AuthPage />;
-  return <><AppProvider key={sessionKey}><AppContent /></AppProvider><AuthDialog /></>;
+  return <><AppProvider key={sessionKey}><AppContent /></AppProvider><AuthDialog />{inDiscordActivity && <DiscordAutoLink />}</>;
 }

@@ -2,7 +2,7 @@ import type { AppSettings, Rating, SRSCard } from '@/types';
 
 // In development Vite proxies this relative URL to Spring Boot. Deployments can
 // override it with VITE_API_URL when the API is hosted on a different origin.
-const API_URL = (import.meta.env?.VITE_API_URL || '/api/v1').replace(/\/$/, '');
+export const API_URL = (import.meta.env?.VITE_API_URL || '/api/v1').replace(/\/$/, '');
 const ACCESS_TOKEN_KEY = 'auth:access_token';
 const REFRESH_TOKEN_KEY = 'auth:refresh_token';
 
@@ -17,6 +17,7 @@ export interface ApiUser {
   createdAt: string;
   /** Set by the backend once a Google account is linked. */
   googleLinked?: boolean;
+  discordLinked?: boolean;
 }
 
 interface AuthResponse { accessToken: string; refreshToken: string; expiresIn: number; user: ApiUser }
@@ -112,7 +113,7 @@ async function refreshAccessToken(identity: string | null): Promise<boolean> {
 
 async function apiFetch(path: string, init: RequestInit, retry: boolean): Promise<{ response: Response; identity: ReturnType<typeof sessionIdentity> }> {
   const identity = sessionIdentity();
-  const publicAuth = ['/auth/login', '/auth/register', '/auth/google', '/auth/logout', '/auth/refresh'].includes(path);
+  const publicAuth = ['/auth/login', '/auth/register', '/auth/google', '/auth/discord', '/auth/logout', '/auth/refresh'].includes(path);
   if (!publicAuth && path !== '/auth/me' && (!identity || verifiedSession !== identity)) {
     throw new ApiError(401, 'Đăng nhập để lưu và đồng bộ bộ thẻ của bạn');
   }
@@ -187,6 +188,21 @@ export async function loginWithGoogle(idToken: string, signal?: AbortSignal): Pr
   signal?.throwIfAborted();
   assertSession(identity);
   saveTokens(response, true); verifiedSession = sessionIdentity(); return response.user;
+}
+
+/** Sign in with a Discord OAuth code from the Activity; create=true makes a new account when Discord is not linked yet. */
+export async function loginWithDiscord(code: string, create: boolean, signal?: AbortSignal): Promise<ApiUser> {
+  const identity = sessionIdentity();
+  const response = await apiRequest<AuthResponse>('/auth/discord', {
+    method: 'POST', signal, body: JSON.stringify({ code, create, deviceName: 'Discord Activity' }),
+  });
+  signal?.throwIfAborted();
+  assertSession(identity);
+  saveTokens(response, true); verifiedSession = sessionIdentity(); return response.user;
+}
+
+export async function linkDiscord(code: string): Promise<ApiUser> {
+  return apiRequest<ApiUser>('/users/me/discord', { method: 'POST', body: JSON.stringify({ code }) });
 }
 
 /** Link a Google account to the signed-in account. Outside /auth/ so an expired access token is refreshed. */

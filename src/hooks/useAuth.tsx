@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ApiError, currentUser, hasSession, invalidateApiSession, isSessionStorageKey, linkGoogle, login, loginWithGoogle, logout, register, sessionIdentity, type ApiUser } from '@/lib/api';
+import { ApiError, currentUser, hasSession, invalidateApiSession, isSessionStorageKey, linkDiscord, linkGoogle, login, loginWithDiscord, loginWithGoogle, logout, register, sessionIdentity, type ApiUser } from '@/lib/api';
 import { createLearningStorage, type LearningStorage } from '@/lib/storage';
 import type { ImportedCard, ImportPreview } from '@/lib/ankiImport';
 import type { PageId } from '@/types';
 import { readGuestSession, writeGuestSession } from '@/lib/guestSession';
 import { CARD_NOTES_STORAGE_KEY, type NoteEntry } from '@/lib/cardNotes';
+import { discordCode } from '@/lib/discordActivity';
 
 export type ImportDraft = { preview: ImportPreview | null; name: string; creatingDeck: boolean; mode: 'flashcards' | 'anki'; manualCards?: ImportedCard[]; allowEmpty?: boolean; importSeed?: string };
 type AuthPrompt = 'choice' | 'login' | 'register' | null;
@@ -18,6 +19,8 @@ interface AuthState {
   signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signInWithGoogle: (idToken: string) => Promise<void>;
   linkGoogleAccount: (idToken: string) => Promise<void>;
+  signInWithDiscord: (create: boolean) => Promise<void>;
+  linkDiscordAccount: () => Promise<void>;
   signOut: () => Promise<void>;
   enterGuest: () => void;
   storage: LearningStorage;
@@ -134,6 +137,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUp: (email, password, displayName) => authenticate(signal => register(email, password, displayName, signal)),
     signInWithGoogle: idToken => authenticate(signal => loginWithGoogle(idToken, signal)),
     linkGoogleAccount: async idToken => { const attempt = generation.current; const account = await linkGoogle(idToken); if (attempt === generation.current) setUser(account); },
+    signInWithDiscord: create => authenticate(async signal => loginWithDiscord(await discordCode(), create, signal)),
+    linkDiscordAccount: async () => { const attempt = generation.current; const account = await linkDiscord(await discordCode()); if (attempt === generation.current) setUser(account); },
     signOut, enterGuest, storage, prompt, setPrompt: changePrompt, requestAuth: () => setPrompt('choice'),
     draft, setDraft, resumePage, rememberPage, guestNotice, dismissGuestNotice: () => setGuestNotice(false), sessionKey,
   }}>{children}</AuthContext.Provider>;
