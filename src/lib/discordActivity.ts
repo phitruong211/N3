@@ -1,6 +1,8 @@
 import { API_URL } from '@/lib/api';
 
 const CLIENT_ID: string = import.meta.env?.VITE_DISCORD_CLIENT_ID || '';
+/** Public address of the normal web app; inside Discord the page origin is discordsays.com. */
+export const WEB_APP_URL: string = (import.meta.env?.VITE_APP_URL || '').replace(/\/$/, '');
 const params = new URLSearchParams(window.location.search);
 
 /** Discord opens an Activity with frame_id and instance_id; read them before the router rewrites the URL. */
@@ -34,4 +36,10 @@ export async function discordCode(): Promise<string> {
   if (!sdk) throw new Error('Chưa kết nối được với Discord. Hãy đóng Activity rồi mở lại.');
   const { code } = await sdk.commands.authorize({ client_id: CLIENT_ID, response_type: 'code', state: '', prompt: 'none', scope: ['identify'] });
   return code;
+}
+
+/** Opens a page in the user's own browser (Discord asks them to confirm leaving). */
+export async function openInBrowser(url: string): Promise<void> {
+  if (!sdk) throw new Error('Chưa kết nối được với Discord. Hãy đóng Activity rồi mở lại.');
+  await sdk.commands.openExternalLink({ url });
 }

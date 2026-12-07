@@ -14,6 +14,7 @@ import { hasSession } from '@/lib/api';
 import { AuthPage } from '@/components/auth/AuthPage';
 import { AuthDialog, SessionNotices } from '@/components/auth/AuthDialog';
 import { DiscordAutoLink } from '@/components/auth/DiscordActivity';
+import { DiscordLoginPage } from '@/components/auth/DiscordLoginPage';
 import { inDiscordActivity } from '@/lib/discordActivity';
 import { NotFoundPage } from '@/components/layout/NotFoundPage';
 import { resolveInitialPath } from '@/lib/navigation';
@@ -130,6 +131,7 @@ function AuthGate() {
     navigate({ pathname: location.pathname, search: '' }, { replace: true });
   }, [wantsGuest, loading, mode, enterGuest, navigate, location.pathname]);
   if (/^\/s\/[^/]+\/?$/.test(location.pathname)) return <><Routes><Route path="/s/:code" element={<ShortLinkPage />}/></Routes><AuthDialog /></>;
+  if (/^\/discord-login\/?$/.test(location.pathname)) return <><Routes><Route path="/discord-login" element={<DiscordLoginPage />}/></Routes><AuthDialog /></>;
   if (/^\/explore\/?$/.test(location.pathname)) return <><Routes><Route path="/explore" element={<ExplorePage />}/></Routes><AuthDialog /></>;
   if (/^\/shared\/groups\/[^/]+\/?$/.test(location.pathname)) return <><Routes><Route path="/shared/groups/:token" element={<SharedGroupPage />}/></Routes><AuthDialog /></>;
   if (/^\/shared\/[^/]+\/?$/.test(location.pathname)) return <><Routes><Route path="/shared/:token" element={<SharedDeckPage />}/></Routes><AuthDialog /></>;

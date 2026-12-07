@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ApiError, currentUser, hasSession, invalidateApiSession, isSessionStorageKey, linkDiscord, linkGoogle, login, loginWithDiscord, loginWithGoogle, logout, register, sessionIdentity, type ApiUser } from '@/lib/api';
+import { ApiError, claimHandoff, currentUser, hasSession, invalidateApiSession, isSessionStorageKey, linkDiscord, linkGoogle, login, loginWithDiscord, loginWithGoogle, logout, register, sessionIdentity, type ApiUser } from '@/lib/api';
 import { createLearningStorage, type LearningStorage } from '@/lib/storage';
 import type { ImportedCard, ImportPreview } from '@/lib/ankiImport';
 import type { PageId } from '@/types';
@@ -21,6 +21,8 @@ interface AuthState {
   linkGoogleAccount: (idToken: string) => Promise<void>;
   signInWithDiscord: (create: boolean) => Promise<void>;
   linkDiscordAccount: () => Promise<void>;
+  /** Waits until the code is approved on the web, then signs in as that user. */
+  signInViaBrowser: (code: string, secret: string) => Promise<void>;
   signOut: () => Promise<void>;
   enterGuest: () => void;
   storage: LearningStorage;
@@ -139,6 +141,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     linkGoogleAccount: async idToken => { const attempt = generation.current; const account = await linkGoogle(idToken); if (attempt === generation.current) setUser(account); },
     signInWithDiscord: create => authenticate(async signal => loginWithDiscord(await discordCode(), create, signal)),
     linkDiscordAccount: async () => { const attempt = generation.current; const account = await linkDiscord(await discordCode()); if (attempt === generation.current) setUser(account); },
+    signInViaBrowser: (code, secret) => authenticate(async signal => {
+      for (;;) {
+        const account = await claimHandoff(code, secret, signal);
+        if (account) return account;
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(resolve, 2000);
+          signal.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
+        });
+      }
+    }),
     signOut, enterGuest, storage, prompt, setPrompt: changePrompt, requestAuth: () => setPrompt('choice'),
     draft, setDraft, resumePage, rememberPage, guestNotice, dismissGuestNotice: () => setGuestNotice(false), sessionKey,
   }}>{children}</AuthContext.Provider>;

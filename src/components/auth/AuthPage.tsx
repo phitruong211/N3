@@ -27,7 +27,7 @@ export function AuthPage({ initialMode = 'login', compact = false }: { initialMo
   }
   function goHome() {
     setPrompt(null);
-    if (!compact || !/^\/shared\/(?:groups\/)?[^/]+\/?$/.test(location.pathname)) navigate('/today', { replace: true });
+    if (!compact || !/^\/(?:shared\/(?:groups\/)?[^/]+|discord-login)\/?$/.test(location.pathname)) navigate('/today', { replace: true });
   }
   async function run(action: () => Promise<void>) {
     if (busy) return;

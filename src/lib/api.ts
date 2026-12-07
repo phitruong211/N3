@@ -113,7 +113,7 @@ async function refreshAccessToken(identity: string | null): Promise<boolean> {
 
 async function apiFetch(path: string, init: RequestInit, retry: boolean): Promise<{ response: Response; identity: ReturnType<typeof sessionIdentity> }> {
   const identity = sessionIdentity();
-  const publicAuth = ['/auth/login', '/auth/register', '/auth/google', '/auth/discord', '/auth/logout', '/auth/refresh'].includes(path);
+  const publicAuth = ['/auth/login', '/auth/register', '/auth/google', '/auth/discord', '/auth/handoff', '/auth/handoff/claim', '/auth/logout', '/auth/refresh'].includes(path);
   if (!publicAuth && path !== '/auth/me' && (!identity || verifiedSession !== identity)) {
     throw new ApiError(401, 'Đăng nhập để lưu và đồng bộ bộ thẻ của bạn');
   }
@@ -199,6 +199,26 @@ export async function loginWithDiscord(code: string, create: boolean, signal?: A
   signal?.throwIfAborted();
   assertSession(identity);
   saveTokens(response, true); verifiedSession = sessionIdentity(); return response.user;
+}
+
+/** Sign-in on another screen: the Discord Activity shows `code`, the user approves it on the web. */
+export async function startHandoff(): Promise<{ code: string; secret: string; expiresIn: number }> {
+  return apiRequest('/auth/handoff', { method: 'POST' });
+}
+
+/** The approving web user's session, or null while the code still waits. */
+export async function claimHandoff(code: string, secret: string, signal?: AbortSignal): Promise<ApiUser | null> {
+  const identity = sessionIdentity();
+  const { response } = await apiFetch('/auth/handoff/claim', { method: 'POST', signal, body: JSON.stringify({ code, secret, deviceName: 'Discord Activity' }) }, false);
+  if (response.status === 202) return null;
+  const tokens = await response.json() as AuthResponse;
+  signal?.throwIfAborted();
+  assertSession(identity);
+  saveTokens(tokens, true); verifiedSession = sessionIdentity(); return tokens.user;
+}
+
+export async function approveHandoff(code: string): Promise<void> {
+  await apiRequest<void>('/users/me/handoff', { method: 'POST', body: JSON.stringify({ code }) });
 }
 
 export async function linkDiscord(code: string): Promise<ApiUser> {
