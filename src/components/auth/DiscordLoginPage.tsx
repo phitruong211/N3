@@ -9,7 +9,8 @@ import { approveHandoff } from '@/lib/api';
 export function DiscordLoginPage() {
   const { user, loading, setPrompt } = useAuth();
   const search = useLocation().search;
-  const [code, setCode] = useState(() => new URLSearchParams(search).get('code') ?? '');
+  const linkCode = new URLSearchParams(search).get('code') ?? '';
+  const [code, setCode] = useState(linkCode);
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState('');
   async function confirm() {
@@ -21,9 +22,12 @@ export function DiscordLoginPage() {
     <section className="study-panel mx-auto mt-8 max-w-md">
       <h1 className="text-xl font-semibold">Đăng nhập SỔ NHẬT trong Discord</h1>
       {state === 'done' ? <p role="status" className="study-copy mt-3">Xong! Quay lại Discord, bạn sẽ được đăng nhập trong giây lát. Có thể đóng trang này.</p> : <>
-        <label className="mt-4 block text-sm font-semibold">Mã đang hiện trong Discord
+        {linkCode ? <>
+          <p className="mt-4 text-sm font-semibold">Mã đang hiện trong Discord</p>
+          <p className="mt-1 text-center text-3xl font-semibold tracking-[0.2em]" aria-label={`Mã ${linkCode.split('').join(' ')}`}>{linkCode.slice(0, 4)}-{linkCode.slice(4)}</p>
+        </> : <label className="mt-4 block text-sm font-semibold">Nhập mã đang hiện trong Discord
           <input className="study-input mt-1 text-center text-2xl font-semibold uppercase tracking-[0.2em]" autoComplete="off" maxLength={9} value={code} onChange={event => setCode(event.target.value)}/>
-        </label>
+        </label>}
         {loading ? <p className="mt-4 flex items-center gap-2 text-sm"><LoaderCircle className="auth-spinner" size={16}/>Đang kiểm tra phiên đăng nhập…</p>
           : !user ? <>
             <p className="study-copy mt-4">Đăng nhập bằng Google, email hoặc cách bạn vẫn dùng, rồi quay lại đây để xác nhận.</p>
