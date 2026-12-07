@@ -364,6 +364,8 @@ export interface AppSettings {
   srsGoodMinutes: number;
   srsDesiredRetention: 0.9 | 0.93 | 0.95;
   reducedMotion: boolean;
+  /** Discord user ID tagged by the 21h study check; '' when not linked. Account only. */
+  discordUserId: string;
 }
 
 // ─── Navigation ─────────────────────────────────────────────

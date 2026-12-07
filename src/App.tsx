@@ -13,6 +13,9 @@ import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { hasSession } from '@/lib/api';
 import { AuthPage } from '@/components/auth/AuthPage';
 import { AuthDialog, SessionNotices } from '@/components/auth/AuthDialog';
+import { DiscordAutoLink } from '@/components/auth/DiscordActivity';
+import { DiscordLoginPage } from '@/components/auth/DiscordLoginPage';
+import { inDiscordActivity } from '@/lib/discordActivity';
 import { NotFoundPage } from '@/components/layout/NotFoundPage';
 import { resolveInitialPath } from '@/lib/navigation';
 import { LibraryLayout } from '@/components/library/LibraryLayout';
@@ -128,11 +131,12 @@ function AuthGate() {
     navigate({ pathname: location.pathname, search: '' }, { replace: true });
   }, [wantsGuest, loading, mode, enterGuest, navigate, location.pathname]);
   if (/^\/s\/[^/]+\/?$/.test(location.pathname)) return <><Routes><Route path="/s/:code" element={<ShortLinkPage />}/></Routes><AuthDialog /></>;
+  if (/^\/discord-login\/?$/.test(location.pathname)) return <><Routes><Route path="/discord-login" element={<DiscordLoginPage />}/></Routes><AuthDialog /></>;
   if (/^\/explore\/?$/.test(location.pathname)) return <><Routes><Route path="/explore" element={<ExplorePage />}/></Routes><AuthDialog /></>;
   if (/^\/shared\/groups\/[^/]+\/?$/.test(location.pathname)) return <><Routes><Route path="/shared/groups/:token" element={<SharedGroupPage />}/></Routes><AuthDialog /></>;
   if (/^\/shared\/[^/]+\/?$/.test(location.pathname)) return <><Routes><Route path="/shared/:token" element={<SharedDeckPage />}/></Routes><AuthDialog /></>;
   if (loading) return <AppLoading fullScreen message="Đang mở không gian học của bạn…"/>;
   if (!user && restoreError && hasSession()) return <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 bg-[var(--color-bg)]"><p className="study-copy max-w-md text-center" role="alert">{restoreError}</p><button className="study-button study-button-primary" onClick={retryRestore}>Thử kết nối lại</button></div>;
   if (mode === 'unauthenticated') return wantsGuest ? <AppLoading fullScreen message="Đang mở không gian học…"/> : <AuthPage />;
-  return <><AppProvider key={sessionKey}><AppContent /></AppProvider><AuthDialog /></>;
+  return <><AppProvider key={sessionKey}><AppContent /></AppProvider><AuthDialog />{inDiscordActivity && <DiscordAutoLink />}</>;
 }

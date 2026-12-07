@@ -37,6 +37,7 @@ export function SettingsPage() {
   const [tab, setTab] = useState<Tab>('appearance');
   const [confirmReset, setConfirmReset] = useState(false);
   const [srsError, setSrsError] = useState('');
+  const [discordError, setDiscordError] = useState('');
   const dailyNewLimitStatus = !user
     ? 'Tự động lưu trên thiết bị'
     : settingsSync.pending
@@ -138,6 +139,19 @@ export function SettingsPage() {
           <label className="block py-3">Mục tiêu mỗi ngày (thẻ)<input className="study-input" type="number" min={1} max={1000} value={settings.dailyGoal} onChange={e=>updateSettings({dailyGoal:Math.max(1,Math.min(1000,Math.round(Number(e.target.value)||1)))})}/></label>
           <p className="study-copy">Tính mọi thẻ bạn học hoặc ôn trong ngày. Số thẻ mới mỗi ngày chỉnh ở tab Ôn ngắt quãng.</p>
         </section>
+        {user && <section className="study-panel">
+          <h2 className="text-base font-semibold text-[var(--color-text)]">Nhắc học trên Discord</h2>
+          <p className="study-copy mt-1">Mỗi tối 21h, bot gọi tên bạn trong kênh học nếu hôm nay chưa học đủ từ mới hoặc còn thẻ chưa ôn. Lấy ID: Discord → Cài đặt → Nâng cao → bật Chế độ nhà phát triển, rồi chuột phải tên bạn → Sao chép ID người dùng. Để trống để tắt.</p>
+          <input key={settings.discordUserId} className="study-input mt-3" aria-label="Discord user ID" inputMode="numeric" placeholder="Ví dụ: 123456789012345678" defaultValue={settings.discordUserId}
+            onBlur={event => {
+              const value = event.target.value.trim();
+              if (value === settings.discordUserId) return;
+              if (value && !/^\d{17,20}$/.test(value)) { setDiscordError('ID Discord là dãy 17–20 chữ số.'); return; }
+              setDiscordError('');
+              updateSettings({ discordUserId: value });
+            }}/>
+          {discordError && <p role="alert" className="mt-2 text-sm text-[var(--color-error)]">{discordError}</p>}
+        </section>}
         </>}
         {tab === 'srs' && <>
         <section className="study-panel">
