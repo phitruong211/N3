@@ -442,3 +442,5 @@ button, a, summary, [role="button"], [role="tab"], label { touch-action: manipul
 
 /* Phones held sideways: shrink the chrome so the content keeps the height. */
 @media (max-height: 480px) and (orientation: landscape) { .bottom-nav-item { min-height: 44px !important; flex-direction: row !important; gap: .375rem !important; } .bottom-nav-item svg { width: 20px; height: 20px; } }
+/* Short and narrow (Discord's pop-out, small landscape phones): six icon+label rows do not fit side by side, keep the icons. */
+@media (max-height: 480px) and (max-width: 720px) { .bottom-nav-item > span { display: none; } }
