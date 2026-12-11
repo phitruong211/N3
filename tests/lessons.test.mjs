@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { formParts, locate, pairSection } from '../src/lib/lessons.ts';
+import { formParts, locate, pairSection, pairSide } from '../src/lib/lessons.ts';
 
 const groups = JSON.parse(readFileSync(new URL('../src/data/lessons/n4n3.json', import.meta.url), 'utf8'));
 
@@ -32,4 +32,11 @@ test('pairSection puts a pair after both of its patterns are taught', () => {
 test('most pairs in the lessons find their section', () => {
   const pairs = groups.flatMap(g => g.pairs.map(p => pairSection(p, g.pats)));
   assert.ok(pairs.filter(Boolean).length >= pairs.length * .8, `${pairs.filter(Boolean).length}/${pairs.length}`);
+});
+
+test('a side of a pair finds its pattern, so it can wear that colour', () => {
+  const pats = [{ n: '〜うちに' }, { n: '〜たとたん(に)' }];
+  assert.equal(pairSide('〜とたん(に)', pats), 1);
+  assert.equal(pairSide('うちに', pats), 0);
+  assert.equal(pairSide('〜最中に', pats), -1);
 });
