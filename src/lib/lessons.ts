@@ -51,11 +51,17 @@ const names = (text: string) => text.replace(/\(.*?\)|[a-zà-ỹ]+/gi, '').split
 
 /** Where a confusable pair is taught: the section of its last side in lesson order, so both sides come first. Null when no side is in the group. */
 export function pairSection(pair: Pick<LessonPair, 't'>, pats: Pick<LessonPattern, 'n' | 'sub'>[]): string | null {
-  let last = -1;
-  for (const side of pair.t.split(/\s+vs\s+/).flatMap(names)) {
-    let at = pats.findIndex(p => names(p.n).includes(side));
-    if (at < 0 && side.length > 1) at = pats.findIndex(p => p.n.includes(side));
-    last = Math.max(last, at);
-  }
+  const last = Math.max(-1, ...pair.t.split(/\s+vs\s+/).flatMap(names).map(side => nameIndex(side, pats)));
   return last < 0 ? null : pats[last].sub;
+}
+
+/** The pattern one side of a pair ("〜とたん(に)") names, as its index in `pats`, or -1: lets the side wear that pattern's colour. */
+export function pairSide(side: string, pats: Pick<LessonPattern, 'n'>[]): number {
+  for (const name of names(side)) { const at = nameIndex(name, pats); if (at >= 0) return at; }
+  return -1;
+}
+
+function nameIndex(name: string, pats: Pick<LessonPattern, 'n'>[]): number {
+  const at = pats.findIndex(p => names(p.n).includes(name));
+  return at < 0 && name.length > 1 ? pats.findIndex(p => p.n.includes(name)) : at;
 }
