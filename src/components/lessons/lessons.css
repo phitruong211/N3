@@ -56,9 +56,6 @@
 @media (min-width: 1024px) { .lesson-groups .lesson-groups-top { margin-top: 10px; } }
 .lesson-lead { margin: 0 0 16px; max-width: 68ch; color: var(--color-text); line-height: 1.7; }
 .lesson-head .study-eyebrow { margin: 0 0 6px; color: var(--color-text-secondary); }
-.lesson-goal { margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .92rem; }
-.lesson-goal b { margin-right: 4px; }
-.lesson-goal-pair { padding: 2px 10px; border-radius: 999px; background: var(--color-surface-alt); font-size: .88rem; }
 
 .lesson-section { margin-top: 36px; scroll-margin-top: 80px; }
 .lesson-body .lesson-h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--color-border-strong); font-size: 1.25rem; font-weight: 700; }
@@ -158,15 +155,25 @@
 .lesson-bar-title { margin: 0; color: var(--color-text); font-size: 1rem; font-weight: 700; }
 .lesson-bar-title small { color: var(--color-text-secondary); font-size: .875rem; font-weight: 500; }
 .lesson-bar .lesson-tools { margin: 0; gap: 6px; }
-.lesson-bar .lesson-pill { font-size: .875rem; }
+.lesson-bar .lesson-tools { align-items: center; }
+.lesson-bar .lesson-pill { min-height: 40px; padding: 6px 12px; font-size: .875rem; }
+.lesson-focus { display: inline-flex; align-items: center; gap: 6px; }
+.lesson-top-tools { justify-content: flex-end; margin-bottom: 8px; }
+.lesson-level select { min-height: 40px; padding: 6px 30px 6px 12px; border: 1.5px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.lesson-level select:focus-visible, .lesson-pill:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.lesson-bar-title small span { color: var(--color-text); font-weight: 600; }
+
+/* Wide reading: the lesson list and page title step aside (the app menu folds from LessonsPage). */
+.is-lesson-focus > header, .is-lesson-focus .lesson-groups { display: none; }
+.is-lesson-focus .lesson-layout { grid-template-columns: minmax(0, 1fr); }
+.is-lesson-focus .lesson-body { max-width: 980px; margin: 0 auto; width: 100%; }
 .lesson-progress { height: 6px; margin-top: 10px; overflow: hidden; border-radius: 9px; background: var(--color-surface-alt); }
 .lesson-progress i { display: block; height: 100%; background: var(--color-accent); transition: width var(--dur-base) var(--ease-soft); }
 .lesson-stepnav { position: relative; display: flex; gap: 4px; margin-top: 6px; overflow-x: auto; scrollbar-width: thin; }
-.lesson-stepnav button { flex: none; min-height: 36px; padding: 4px 10px; border-radius: 8px; color: var(--color-text-secondary); font-size: .875rem; white-space: nowrap; cursor: pointer; }
-.lesson-stepnav button .font-jp { color: var(--pc, inherit); font-weight: 700; }
-.lesson-stepnav button:hover { background: var(--color-surface-hover); }
-.lesson-stepnav button[aria-current] { background: var(--color-surface-alt); color: var(--color-text); font-weight: 600; box-shadow: inset 0 -3px 0 var(--pc, var(--color-accent)); }
-.lesson-stepnav button.is-seen::before { color: var(--color-success); content: '✓ '; }
+.lesson-stepnav button { flex: none; min-width: 36px; min-height: 36px; padding: 0 6px; border-radius: 8px; box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--pc, transparent) 70%, transparent); color: var(--color-text-secondary); font-size: .8rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.lesson-stepnav button:hover { background: var(--color-surface-hover); color: var(--color-text); }
+.lesson-stepnav button.is-seen { color: var(--color-text); }
+.lesson-stepnav button[aria-current] { background: var(--color-text); color: var(--color-bg); font-weight: 700; }
 .lesson-stepnav button:focus-visible, .lesson-route button:focus-visible, .lesson-say:focus-visible, .lesson-link:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 
 .lesson-card { padding: clamp(18px, 4vw, 34px); border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); color: var(--color-text); }
@@ -176,12 +183,12 @@
 .lesson-body .lesson-kicker { color: var(--color-text-secondary); font-size: .9rem; font-weight: 600; }
 .lesson-card .lesson-pattern { color: var(--pc); font-weight: 700; }
 .lesson-mean { margin: 0 0 12px; font-size: 1.25rem; font-weight: 600; }
-.lesson-box { margin: 16px 0; padding: 14px 16px; border-radius: 12px; background: var(--color-surface-alt); }
+.lesson-box { margin: 20px 0; padding: 2px 0 2px 16px; border-left: 3px solid var(--color-border-strong); }
 .lesson-box > b:first-child { display: block; margin-bottom: 6px; color: var(--color-text-secondary); font-size: .875rem; font-weight: 600; }
 .lesson-box p { margin: 0 0 4px; }
 .lesson-box ul { margin: 4px 0 0; padding-left: 20px; list-style: disc; }
 .lesson-box .lesson-form { font-size: 1.05rem; }
-.lesson-box .lesson-chip { background: var(--color-surface); color: var(--color-text); font-size: 1rem; }
+.lesson-box .lesson-chip { color: var(--color-text); font-size: 1rem; }
 .lesson-card .lesson-chip.is-v { border-color: var(--pc, var(--color-border)); }
 .lesson-pre { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; }
 .lesson-pre dt { font-weight: 600; }
