@@ -1,6 +1,7 @@
 import { OverflowMenu } from '@/components/ui/OverflowMenu';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
+import { isModuleEnabled } from '@/modules/registry';
 
 /** Mobile header only: on desktop the sidebar footer shows the account. */
 export function AccountMenu() {
@@ -16,9 +17,8 @@ export function AccountMenu() {
       <p className="truncate text-xs text-[var(--color-text-tertiary)]">{user?.email ?? 'Học thử · lưu trên thiết bị'}</p>
     </div>}
     actions={[
-      { id: 'progress', label: 'Tiến độ', onSelect: () => setCurrentPage('progress') },
-      { id: 'saved', label: 'Thẻ đã lưu', onSelect: () => setCurrentPage('bookmarks') },
-      { id: 'settings', label: 'Cài đặt', onSelect: () => setCurrentPage('settings') },
+      ...([['quiz', 'Trắc nghiệm'], ['progress', 'Tiến độ'], ['bookmarks', 'Thẻ đã lưu'], ['settings', 'Cài đặt']] as const)
+        .filter(([page]) => isModuleEnabled(page)).map(([page, label]) => ({ id: page, label, onSelect: () => setCurrentPage(page) })),
       user ? { id: 'out', label: 'Đăng xuất', onSelect: () => void signOut() } : { id: 'in', label: 'Đăng nhập để lưu tiến độ', onSelect: () => setPrompt('login') },
     ]} />;
 }

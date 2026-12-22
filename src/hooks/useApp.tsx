@@ -18,6 +18,8 @@ import { useSettingsSync } from './useSettingsSync';
 import { useCardNotes } from './useCardNotes';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { pageForLocation, pathForPage } from '@/lib/navigation';
+import { site } from '@/config/site';
+import { INK_KEY, normalizeInk, type InkId } from '@/config/ink';
 
 export type LibraryPart = 'vocabulary' | 'kanji' | 'grammar' | 'n5Decks';
 const ALL_PARTS: readonly LibraryPart[] = ['vocabulary', 'kanji', 'grammar', 'n5Decks'];
@@ -52,6 +54,10 @@ interface AppState {
   settings: AppSettings;
   settingsSync: ReturnType<typeof useSettingsSync>;
   updateSettings: (updates: Partial<AppSettings>) => void;
+
+  /** Ink colour of the light and dark themes, kept on this device. */
+  ink: InkId;
+  setInk: (ink: InkId) => void;
 
   // Bookmarks
   bookmarks: Bookmark[];
@@ -146,6 +152,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     applyTheme(settings.theme);
     document.documentElement.className = `${settings.theme} font-${settings.fontSize}${settings.reducedMotion ? ' reduced-motion' : ''}`;
   }, [settings.theme, settings.fontSize, settings.reducedMotion, applyTheme]);
+
+  const [ink, setInkState] = useState(() => normalizeInk(storage.getJSON(INK_KEY, site.ink), site.ink));
+  useEffect(() => { document.documentElement.dataset.ink = ink; }, [ink]);
+  const setInk = useCallback((next: InkId) => { storage.setJSON(INK_KEY, next); setInkState(next); }, [storage]);
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -280,6 +290,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         settings,
         settingsSync,
         updateSettings,
+        ink,
+        setInk,
         bookmarks,
         toggleBookmark,
         isBookmarked,

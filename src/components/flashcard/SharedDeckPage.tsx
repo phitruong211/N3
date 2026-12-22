@@ -44,7 +44,7 @@ function DeckPage({ token }: { token: string }) {
   return <SharedPageLayout>
     {loading && !deck ? <AppLoading message="Đang mở bộ thẻ được chia sẻ…"/> : deck && !gone && <>
       <section className="shared-hero">
-        <div className="shared-hero-copy"><p className="study-eyebrow">BỘ THẺ ĐƯỢC CHIA SẺ</p><h1>{deck.name}</h1><p className="shared-meta">{deck.cardCount.toLocaleString('vi-VN')} thẻ · {deck.author}</p>
+        <div className="shared-hero-copy"><p className="study-eyebrow">Bộ thẻ được chia sẻ</p><h1>{deck.name}</h1><p className="shared-meta">{deck.cardCount.toLocaleString('vi-VN')} thẻ · {deck.author}</p>
           {deck.description && <div className="shared-description"><p className={!descriptionOpen && (deck.description.length > 140 || deck.description.includes('\n')) ? 'line-clamp-2' : ''}>{deck.description}</p>{(deck.description.length > 140 || deck.description.includes('\n')) && <button type="button" aria-expanded={descriptionOpen} onClick={() => setDescriptionOpen(value => !value)}>{descriptionOpen ? 'Thu gọn' : 'Xem thêm'}</button>}</div>}
         </div><SharedSaveAction state={save} kind="deck"/>
       </section>

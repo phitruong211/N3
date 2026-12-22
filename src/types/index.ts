@@ -371,6 +371,7 @@ export interface AppSettings {
 // ─── Navigation ─────────────────────────────────────────────
 
 export type PageId =
+  | 'session'
   | 'library'
   | 'kana'
   | 'dashboard'

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateQuiz, isTypedCorrect, quizPoolSize } from '../src/lib/quiz.ts';
+import { generateCheck, generateQuiz, isTypedCorrect, quizPoolSize } from '../src/lib/quiz.ts';
 
 const vocab = (i, kanji, hiragana, meaning) => ({ id: `v${i}`, kanji, hiragana, meaning, level: 'N5' });
 const pools = {
@@ -39,4 +39,26 @@ test('a typed reading is accepted in hiragana, katakana or romaji, and nothing e
   assert.ok(isTypedCorrect('ガッコウ', 'がっこう'));
   assert.ok(!isTypedCorrect('gako', 'がっこう'));
   assert.ok(!isTypedCorrect('', 'がっこう'));
+});
+
+test('onlyIds limits the questions while wrong answers still come from the whole pool', () => {
+  const [q, ...rest] = generateQuiz('vocab-meaning', pools, 10, new Set(['v1']));
+  assert.equal(rest.length, 0);
+  assert.equal(q.itemId, 'v1');
+  assert.equal(q.options.length, 4);
+});
+
+test('a check asks about exactly the given items, with unique ids and unknown ids skipped', () => {
+  const items = [{ kind: 'vocabulary', id: 'v1' }, { kind: 'grammar', id: 'g2' }, { kind: 'vocabulary', id: 'g1' }, { kind: 'kanji', id: 'nope' }];
+  const questions = generateCheck(items, pools, 10);
+  assert.deepEqual(questions.map(q => q.itemId).sort(), ['g2', 'v1']);
+  assert.equal(new Set(questions.map(q => q.id)).size, 2);
+});
+
+test('check distractors stay in the word level when it has enough of them', () => {
+  const n1 = [1, 2, 3, 4, 5].map(i => ({ ...vocab(`n1-${i}`, `語${i}`, `ご${i}`, `khó ${i}`), level: 'N1' }));
+  for (let run = 0; run < 20; run++) {
+    const [q] = generateCheck([{ kind: 'vocabulary', id: 'vn1-1' }], { ...pools, vocabulary: [...pools.vocabulary, ...n1] });
+    assert.ok(q.options.every(option => option.startsWith('khó')), q.options.join());
+  }
 });

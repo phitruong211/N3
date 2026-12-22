@@ -1,4 +1,6 @@
 /** Geometry of the SỔ NHẬT mark: an open notebook with a red sun rising from its spine, inside a brushed ensō. One source for the React mark and the generated files. */
+import { site } from '../config/site.ts';
+
 export type BrandVariant = 'full' | 'small';
 
 export const BRAND_COLORS = { ink: '#233C35', sun: '#B3433A', paper: '#FAF4E7' } as const;
@@ -17,7 +19,7 @@ export const BRAND_RIBBON = 'M30 51.5h4v5l-2-1.6-2 1.6z';
 export const BRAND_LINES = 'M39 40h9M39 43.5h7';
 
 /** Standalone SVG text with fixed colours; dark browsers get lighter ink through a media query. */
-export function brandSvg(variant: BrandVariant, title = 'SỔ NHẬT'): string {
+export function brandSvg(variant: BrandVariant, title = site.name): string {
   const g = BRAND_GEOMETRY[variant];
   const c = BRAND_COLORS, d = BRAND_DARK_COLORS;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="${title}">

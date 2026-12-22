@@ -36,12 +36,16 @@ async function context(owner) {
 async function pageFor(ctx, route = '/decks', guest = false) {
   const page = await ctx.newPage(); page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${base}${route}`);
-  if (guest) { await page.getByRole('button', { name: 'Học thử', exact: true }).click(); await page.goto(`${base}${route}`); }
+  if (guest) { await page.getByRole('button', { name: /^Học thử/ }).click(); await page.goto(`${base}${route}`); }
   await openDeck(page, route); return page;
 }
 async function openDeck(page, route = '/decks') {
-  const deck = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Từ vựng N5', exact: true }) });
-  await deck.getByRole('button', { name: route === '/decks' ? 'Bắt đầu học →' : 'Ôn ngay →' }).click();
+  if (route === '/review') await page.getByRole('region', { name: 'Hôm nay' }).getByRole('button', { name: /^Từ vựng N5/ }).click();
+  else {
+    await page.getByRole('tab', { name: /^N5/ }).click();
+    await page.getByRole('tabpanel').getByRole('button', { name: /^Từ vựng N5,/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Bắt đầu học', exact: true }).click(); // lesson picker, all lessons
+  }
   await page.getByRole('button', { name: 'Ghi chú cá nhân' }).waitFor({ state: 'visible' });
   await page.waitForFunction(() => !document.querySelector('[aria-label="Ghi chú cá nhân"]').disabled);
 }

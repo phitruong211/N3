@@ -1,94 +1,87 @@
-/* Dashboard "Hôm nay": an editorial front page. Hairlines and type do the work; colour is spent once, on the seal. */
-@keyframes dash-draw { from { stroke-dasharray: 0 100; } }
+/* Today: one sheet of manuscript paper and one button. Everything else stays quiet. */
+.today { display: flex; flex-direction: column; width: 100%; min-width: 0; max-width: 1240px; margin-inline: auto; padding-bottom: 1rem; }
+.today h2 { font-size: 1rem; font-weight: 600; }
 
-.dashboard-page { gap: 40px; }
-.dashboard-page > * { animation: rise-in var(--dur-slow) var(--ease-out) backwards; }
-.dashboard-page > :nth-child(2) { animation-delay: 70ms; }
-.dashboard-page > :nth-child(3) { animation-delay: 140ms; }
-.dashboard-page > :nth-child(4) { animation-delay: 210ms; }
-.dashboard-page > :nth-child(5) { animation-delay: 280ms; }
+.today-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .25rem 1.5rem; margin-bottom: 1.25rem; }
+.today-date, .today-streak { color: var(--color-text-secondary); font-size: .9rem; }
+.today-date { margin-top: .25rem; }
+.today-date::first-letter { text-transform: uppercase; }
 
-/* Hero. */
-.dash-ridges { height: clamp(16rem, 40svh, 24rem); border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg); }
-.dash-hero { position: relative; height: 100%; padding: 1.5rem 1.25rem 1.25rem; }
-@media (min-width: 768px) { .dash-hero { padding: 2.5rem 2.5rem 2rem; } }
-.dash-motto { margin-top: 1.25rem; font-family: var(--font-jp-serif); font-size: clamp(1.25rem, 2.4vw, 1.75rem); letter-spacing: .12em; color: var(--color-seal); }
-.dash-motto-vi { margin-top: .35rem; font-size: .85rem; color: var(--color-text-secondary); }
-.dash-next { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: -1rem; }
-.dash-cta { min-height: 3rem; padding-inline: 1.5rem; font-size: 1rem; }
-.dash-then { font-size: .9rem; color: var(--color-text-secondary); }
-@media (max-width: 639px) { .dash-next { flex-direction: column; align-items: stretch; text-align: center; } .dash-ridges { height: 15rem; } }
-.dash-greeting { margin-top: .75rem; font-family: var(--font-display); font-size: clamp(2.25rem, 5vw, 3.75rem); font-weight: 400; line-height: 1.05; letter-spacing: -.02em; color: var(--color-text); }
+/* The columns share the leftover width, so the sheet's edges line up with the heading and the button. */
+.today-sheet .ms-sheet { width: auto; }
+.today-sheet .ms-col { flex: 1 0 auto; }
+.today-sheet .ms-ruby { flex: 1; }
 
+.today-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 1.25rem; }
+.today-actions p { flex: 1 1 16rem; color: var(--color-text-secondary); font-size: .95rem; text-wrap: pretty; }
+.today-cta { min-height: 3rem; min-width: 15rem; font-size: 1rem; }
 
-.dash-notice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 0; border-block: 1px solid var(--color-border); font-size: .9rem; color: var(--color-text-secondary); }
-.dash-notice strong { color: var(--color-text); }
+.today-choices { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-bottom: 1.25rem; }
+.today-choices fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.today-levels { flex: 5 1 34rem; }
+.today-daily { flex: 2 1 17rem; }
+.today-choices legend { margin-bottom: .35rem; padding: 0; font-size: .84rem; font-weight: 600; color: var(--color-text-secondary); }
+.today-choices fieldset > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; padding: 1px; border-radius: 8px; background: var(--color-border-strong); }
+@media (min-width: 640px) { .today-levels > div { grid-template-columns: minmax(0, 1.5fr); } }
+.today-choices label { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 3.5rem; padding: .35rem .5rem; background: var(--color-surface); text-align: center; cursor: pointer; transition: background var(--dur-fast) var(--ease-soft); }
+.today-choices label:first-child { border-radius: 7px 0 0 7px; }
+.today-choices label:last-child { border-radius: 0 7px 7px 0; }
+.today-choices label:hover { background: var(--color-surface-hover); }
+.today-choices input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.today-note { margin-top: .4rem; font-size: .8rem; color: var(--color-text-secondary); }
+.today-account { color: var(--color-text-secondary); font-size: .875rem; }
+.today-choices strong { font-size: .95rem; font-weight: 600; line-height: 1.35; }
+.today-choices span { font-size: .75rem; color: var(--color-text-secondary); line-height: 1.35; }
+.today-choices label:has(:checked) { background: var(--color-accent-subtle); box-shadow: inset 0 0 0 2px var(--color-accent); }
+.today-choices label:has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; z-index: 1; }
 
+.today-link { padding: 0; border: 0; background: none; color: var(--color-accent-text); font-size: .875rem; font-weight: 600; text-underline-offset: 4px; cursor: pointer; }
+.today-link:hover { text-decoration: underline; }
+.today-notice { margin-top: 1.25rem; padding-block: .75rem; border-block: 1px solid var(--color-border); font-size: .875rem; color: var(--color-text-secondary); }
+.today-notice + .today-notice { margin-top: 0; border-top: 0; }
 
-/* Goal, week and streak: one band between hairlines, not boxed. */
-.dash-band { display: grid; align-items: center; gap: 1.5rem 3rem; padding-block: 1.75rem; border-block: 1px solid var(--color-border); }
-@media (min-width: 900px) { .dash-band { grid-template-columns: auto minmax(0, 1fr) auto; } }
-.dash-streak { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: .9rem; color: var(--color-text-secondary); }
-@media (min-width: 900px) { .dash-streak { flex-direction: column; align-items: flex-end; gap: .35rem; } }
-.dash-goal { display: flex; align-items: center; gap: 1.25rem; }
-.dash-enso { position: relative; display: grid; width: 5.5rem; height: 5.5rem; flex: 0 0 auto; place-items: center; color: var(--color-text); }
-.dash-enso.is-complete { color: var(--color-success); }
-.dash-enso svg { position: absolute; inset: 0; transform: rotate(-96deg); overflow: visible; }
-.dash-enso circle { fill: none; stroke: currentColor; stroke-linecap: round; }
-.dash-enso .track { stroke-opacity: .12; stroke-width: 2.5; }
-.dash-enso .ink { stroke-width: 4; animation: dash-draw 1.3s 250ms var(--ease-out) backwards; }
-.dash-enso strong { font-family: var(--font-display); font-size: 1.25rem; font-weight: 400; }
-.dash-count { font-family: var(--font-display); font-size: 2.6rem; font-weight: 400; line-height: 1; letter-spacing: -.03em; }
-.dash-count span { margin-left: .35rem; font-size: 1.05rem; color: var(--color-text-tertiary); letter-spacing: 0; }
-.dash-sub { margin-top: .4rem; font-size: .8rem; color: var(--color-text-secondary); }
+.today-recent { margin-top: 3rem; }
+.today-recent header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
+.today-recent ol { display: flex; gap: .5rem; margin: 0; padding: 4px; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.today-recent li { position: relative; flex: 1 0 4rem; display: flex; flex-direction: column; align-items: center; gap: .35rem; font-size: .75rem; color: var(--color-text-secondary); white-space: nowrap; }
+.today-recent li:last-child { color: var(--color-text); font-weight: 600; }
+/* Today's sheet is framed in ink, so a still-blank one does not read as a missed day. */
+.today-recent li:last-child .today-mini { border: 2px solid var(--color-text); padding: 1px; }
+.today-mini { position: relative; display: flex; flex-direction: row-reverse; width: 4rem; height: 5.25rem; padding: 2px; border: 1px solid var(--grid); border-radius: 3px; background: var(--color-surface); }
+.today-mini i { position: relative; flex: 1; border-left: 1px solid var(--grid); }
+.today-mini i:last-of-type { border-left: 0; }
+/* Strokes of uneven length, different in each column, read as writing rather than as a bar. */
+.today-mini i::before { content: ''; position: absolute; top: 3px; left: 50%; width: 5px; height: calc((100% - 6px) * var(--h)); translate: -50%; border-radius: 1px; background: repeating-linear-gradient(to bottom, var(--color-text) 0 6px, transparent 6px 8px, var(--color-text) 8px 11px, transparent 11px 13px, var(--color-text) 13px 21px, transparent 21px 24px); opacity: .62; }
+.today-mini i:nth-of-type(even)::before { width: 4px; background-position: 0 -8px; }
+.today-mini i:nth-of-type(3)::before { background-position: 0 -13px; }
+.today-mini i:nth-of-type(4)::before { background-position: 0 -3px; }
+.today-mini b { position: absolute; left: -3px; bottom: -3px; display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 3px; background: var(--color-seal); color: var(--color-seal-ink); font-family: var(--font-jp-serif); font-size: .8rem; font-weight: 400; line-height: 1; transform: rotate(-6deg); }
 
-.dash-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; max-width: 26rem; margin: 0; padding: 0; list-style: none; }
-.dash-day { display: flex; flex-direction: column; align-items: center; font-size: .75rem; font-weight: 500; letter-spacing: .06em; color: var(--color-text-tertiary); }
-.dash-stamp { display: grid; place-items: center; width: 100%; max-width: 2.8rem; aspect-ratio: 1; border: 1px solid var(--color-border-strong); border-radius: 50%; font-family: var(--font-jp-serif); font-size: 1.15rem; color: var(--color-text-tertiary); }
-.dash-day.is-today .dash-stamp { color: var(--color-text); }
-.dash-day.is-today .dash-stamp { border-color: var(--color-gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold) 22%, transparent); }
-.dash-day.is-studied .dash-stamp { border-color: var(--color-seal); background: var(--color-seal); color: var(--color-seal-ink); --stamp-tilt: -5deg; transform: rotate(-5deg); animation: stamp 500ms calc(300ms + var(--i, 0) * 70ms) var(--ease-stamp) both; }
-.dash-link { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; font-weight: 600; color: var(--color-accent-text); background: none; border: 0; padding: 0; cursor: pointer; background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size var(--dur-base) var(--ease-out); }
-.dash-link:hover { background-size: 100% 1px; }
+.today-band { margin-top: 3rem; min-height: 19rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); }
+/* A halo of paper colour keeps the type readable wherever the ink wash passes behind it. */
+.today-word { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; padding: 1.5rem; text-shadow: 0 0 4px var(--color-bg), 0 0 12px var(--color-bg), 0 0 20px var(--color-bg); }
+.today-word-body { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 2rem; margin-top: .5rem; }
+.today-word-ja { font-family: var(--font-jp-serif); font-size: clamp(2.75rem, 6vw, 4.25rem); line-height: 1.2; font-synthesis: none; overflow-wrap: anywhere; }
+.today-word-reading { font-family: var(--font-jp-sans); font-size: 1.05rem; color: var(--color-text-secondary); }
+.today-word-meaning { margin: .25rem 0 .75rem; max-width: 32rem; font-size: 1.15rem; font-weight: 500; text-wrap: balance; }
+.today-word-meaning span { margin-right: .75rem; color: var(--color-seal); font-weight: 600; }
+.high-contrast .today-band, .high-contrast .today-mini { border-color: var(--color-text); }
+.high-contrast .today-band canvas { display: none; }
+.high-contrast .today-band { min-height: 0; }
+.high-contrast .today-word { text-shadow: none; }
 
-@media (max-width: 639px) { .dashboard-page { gap: 32px; } }
-
-/* High contrast: solid edges, no ornament. */
-.high-contrast .dash-ridges, .high-contrast .dash-band { border-color: var(--color-text); }
-.high-contrast .dash-day.is-studied .dash-stamp { outline: 2px solid var(--color-text); }
-
-/* The spread: two facing pages of the notebook. The left page is ruled paper carrying one word; the right is the journal. */
-.dash-spread { display: grid; gap: 1.5rem; }
-@media (min-width: 900px) { .dash-spread { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; } }
-.dash-page-title { display: inline-flex; align-items: center; gap: .6rem; }
-.dash-word { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; padding: 1.75rem 2rem 1.9rem; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); box-shadow: var(--shadow-md); overflow: hidden; }
-/* Ruled lines sit under the type, in the paper's own ink at 7%, with a gold margin line like a school notebook. */
-.dash-word::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 35px, color-mix(in srgb, var(--color-text) 7%, transparent) 35px 36px); background-position: 0 14px; }
-.dash-word::after { content: ''; position: absolute; top: 0; bottom: 0; left: 1.35rem; width: 1px; background: color-mix(in srgb, var(--color-seal) 35%, transparent); pointer-events: none; }
-.dash-word > * { position: relative; }
-.dash-word-ja { margin-top: 1rem; font-family: var(--font-jp-serif); font-size: clamp(2.6rem, 5vw, 3.6rem); font-weight: 400; line-height: 1.1; letter-spacing: .02em; color: var(--color-text); text-wrap: balance; }
-.dash-word-reading { font-family: 'Zen Maru Gothic', var(--font-jp-sans); font-size: 1.05rem; letter-spacing: .06em; color: #0F6E6E; }
-.dark .dash-word-reading { color: #74D3C6; }
-.dash-word-hanviet { font-size: .95rem; font-weight: 600; letter-spacing: .01em; color: var(--color-seal); }
-.dash-word-meaning { margin-top: .4rem; font-size: 1.2rem; font-weight: 500; color: #26366B; }
-.dark .dash-word-meaning { color: #9DBBFF; }
-.dash-word .dash-link { margin-top: 1.1rem; }
-
-.dash-journal { display: flex; flex-direction: column; gap: .75rem; padding-top: .25rem; }
-.dash-journal-list { margin: 0; padding: 0; list-style: none; }
-.dash-journal-list li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--color-border); animation: rise-in var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(360ms + var(--i, 0) * 70ms); }
-.dash-journal-date { font-size: .9rem; font-weight: 600; color: var(--color-text); text-transform: capitalize; }
-.dash-journal-bar { position: relative; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--color-text) 8%, transparent); overflow: hidden; }
-.dash-journal-bar::after { content: ''; position: absolute; inset: 0; width: calc(var(--w, 0) * 100%); background: var(--color-gold); border-radius: inherit; transform-origin: left; animation: dash-ink 900ms calc(480ms + var(--i, 0) * 70ms) var(--ease-out) backwards; }
-@keyframes dash-ink { from { transform: scaleX(0); } }
-.dash-journal-figure { font-size: .85rem; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dash-journal-figure strong { font-family: var(--font-display); font-size: 1.15rem; font-weight: 500; color: var(--color-text); }
-.dash-journal-empty { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1.25rem 0 .5rem; text-align: center; color: var(--color-text-secondary); font-size: .95rem; }
-.dash-journal-empty .ink { color: var(--color-text-tertiary); }
+@media (min-width: 768px) { .today-word { padding: 2rem 2.5rem; } }
 @media (max-width: 639px) {
-  .dash-word { padding: 1.4rem 1.4rem 1.5rem; }
-  .dash-journal-list li { grid-template-columns: 5.5rem minmax(0, 1fr); }
-  .dash-journal-figure { grid-column: 1 / -1; }
+  .today-head { margin-bottom: .75rem; }
+  .today-head .study-title { font-size: 1.5rem; }
+  .today-actions { flex-direction: column; align-items: stretch; margin-top: .75rem; text-align: center; }
+  .today-actions p { flex: none; font-size: .875rem; text-wrap: balance; }
+  .today-choices { flex-direction: column; gap: .5rem; margin-bottom: .75rem; }
+  .today-levels, .today-daily { flex: none; }
+  .today-choices label { min-height: 3rem; padding-inline: .25rem; }
+  .today-recent, .today-band { margin-top: 2rem; }
 }
-.high-contrast .dash-word { box-shadow: none; border-color: var(--color-text); }
-.high-contrast .dash-word::before, .high-contrast .dash-word::after { display: none; }
+/* Below lg the tab bar covers the foot of the screen; the first-run button rides above it. */
+@media (max-width: 1023px) {
+  .today.is-first .today-actions { position: sticky; z-index: 5; bottom: calc(57px + env(safe-area-inset-bottom)); padding-block: .5rem; background: var(--color-bg); }
+}

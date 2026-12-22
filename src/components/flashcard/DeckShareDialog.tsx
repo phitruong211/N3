@@ -113,7 +113,7 @@ export function DeckShareDialog({ deck, kind = 'deck', onClose }: Props) {
         {typeof navigator.share === 'function' && <button type="button" className="study-button w-full justify-center" onClick={() => void nativeShare()}><Share2 size={16}/>Gửi liên kết</button>}
         {expiresAt && <p role="status" className={`text-sm ${expired ? 'text-[var(--color-error)]' : 'study-copy'}`}>{expired ? `Liên kết và mã đã hết hạn lúc ${when(expiresAt)}.` : `Hết hạn lúc ${when(expiresAt)}.`}{expired && <> <button type="button" className="underline" disabled={busy} onClick={() => void renew()}>Gia hạn</button></>}</p>}
         {code && <section aria-label="Mã chia sẻ" className="rounded-xl bg-[var(--color-surface-alt)] p-4 text-center">
-          <p className="study-eyebrow">MÃ CHIA SẺ</p>
+          <p className="study-eyebrow">Mã chia sẻ</p>
           <p className="my-2 select-all font-mono text-3xl font-semibold tracking-[0.18em]">{code}</p>
           <p className="study-copy text-xs">Người nhận chọn “Nhập mã chia sẻ” trong Bộ thẻ, hoặc quét QR.</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">

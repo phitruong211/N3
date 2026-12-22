@@ -171,7 +171,7 @@ try {
   assert.ok(dialogBox.x >= 0 && dialogBox.x + dialogBox.width <= 390);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole('button', { name: 'Đóng', exact: true }).click();
-  await page.getByRole('button', { name: '← Các bộ thẻ' }).click();
+  await page.getByRole('button', { name: 'Các bộ thẻ' }).click();
   await page.getByRole('button', { name: `Thao tác với bộ ${personal.name}` }).click();
   await page.getByRole('menuitem', { name: 'Chia sẻ bộ thẻ', exact: true }).click();
   await page.getByText('Tùy chọn chia sẻ', { exact: true }).click();

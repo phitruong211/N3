@@ -39,7 +39,7 @@ async function api(path, options = {}) {
 }
 try {
   await page.goto(base);
-  await button("Học thử").click();
+  await page.getByRole("button", { name: /^Học thử/ }).click();
   await nav("Thư viện");
   await button("Lưu từ").click();
   await nav("Bộ thẻ");
@@ -117,13 +117,13 @@ try {
   ).data.content.find((c) => c.id === card.id);
   assert.deepEqual(after.progress, before);
   assert.equal(after.front, "猫 updated");
-  await nav("Ôn ngắt quãng");
+  await nav("Ôn tập");
   await page
     .locator("article")
     .filter({
       has: page.getByRole("heading", { name: "integration", exact: true }),
     })
-    .getByRole("button", { name: "Ôn ngay →", exact: true })
+    .getByRole("button", { name: "Ôn ngay", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Hiện đáp án", exact: true })

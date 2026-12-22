@@ -2,6 +2,7 @@ import { useLearningStorage } from '@/hooks/useApp';
 import { useRef, useState } from 'react';
 import { Check, RotateCcw, Volume2 } from '@/components/ui/icons';
 import { examItems, type ExamLevel } from './examData';
+import { Segmented } from '@/components/library/LibraryParts';
 
 type Scores = Record<string, number>;
 const STORAGE_KEY = 'nhat-jlpt-listening-scores-v1';
@@ -51,13 +52,11 @@ export function JlptListeningPractice() {
   return <div className="space-y-5">
     <section className="study-panel space-y-4">
       <div>
-        <p className="study-eyebrow">Bài tự biên soạn · phong cách JLPT</p>
+        <p className="lib-label">Bài tự biên soạn · phong cách JLPT</p>
         <h2 className="text-xl font-semibold">Nghe và chọn đáp án</h2>
         <p className="text-sm text-[var(--color-text-secondary)] mt-1">Nghe trước, trả lời trắc nghiệm, rồi xem đáp án và bản dịch từng câu. Audio là giọng đọc tổng hợp tiếng Nhật.</p>
       </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Cấp độ bài thi">
-        {(['N4', 'N3', 'N2'] as const).map(next => <button key={next} className={`study-button ${level === next ? 'study-button-primary' : ''}`} aria-pressed={level === next} onClick={() => selectLevel(next)}>{next} <span className="text-xs opacity-75">({examItems.filter(entry => entry.level === next).length})</span></button>)}
-      </div>
+      <Segmented label="Cấp độ bài thi" options={(['N4', 'N3', 'N2'] as const).map(value => ({ value, label: value, count: examItems.filter(entry => entry.level === value).length }))} value={level} onChange={selectLevel}/>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {items.map((entry, index) => <button key={entry.id} onClick={() => selectItem(entry.id)} aria-current={item.id === entry.id ? 'true' : undefined} className={`text-left rounded-xl border p-3 cursor-pointer transition-colors ${item.id === entry.id ? 'border-[var(--color-accent)] bg-[var(--color-accent-subtle)]' : 'border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]'}`}>
           <span className="block text-xs text-[var(--color-text-secondary)]">Bài {index + 1} · {entry.category}</span>
@@ -68,12 +67,12 @@ export function JlptListeningPractice() {
     </section>
 
     <section className="study-panel space-y-5" aria-label={`Bài nghe ${item.title}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="study-eyebrow">{item.level} · {item.category} · {item.questions.length} câu hỏi</p><h3 className="text-xl font-semibold">{item.title}</h3></div><span className="study-pill inline-flex items-center gap-1">Luyện thi</span></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="lib-label">{item.level} · {item.category} · {item.questions.length} câu hỏi</p><h3 className="text-xl font-semibold">{item.title}</h3></div><span className="study-pill inline-flex items-center gap-1">Luyện thi</span></div>
       <div className="rounded-xl bg-[var(--color-surface-alt)] p-4 space-y-3">
         <p className="text-sm font-semibold flex items-center gap-2"><Volume2 size={17} /> Nghe đoạn hội thoại / thông báo</p>
         <audio key={item.id} ref={audioRef} src={`${import.meta.env.BASE_URL}audio/jlpt/${item.id}.m4a`} controls preload="metadata" className="w-full" aria-label={`Audio bài ${item.title}`} onError={() => setAudioFailed(true)} />
         {audioFailed && <p role="alert" className="text-sm text-[var(--color-error)]">Không tải được audio. Hãy tải lại trang và thử lần nữa.</p>}
-        <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-[var(--color-text-secondary)]">Tốc độ</span>{[0.8, 1, 1.2].map(rate => <button key={rate} className={`study-button hit !min-h-8 !px-2 !py-1 !text-xs ${speed === rate ? 'study-button-primary' : ''}`} aria-pressed={speed === rate} onClick={() => { setSpeed(rate); if (audioRef.current) audioRef.current.playbackRate = rate; }}>{rate}×</button>)}</div>
+        <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-[var(--color-text-secondary)]">Tốc độ</span><Segmented label="Tốc độ phát" options={[0.8, 1, 1.2].map(rate => ({ value: rate, label: `${rate}×` }))} value={speed} onChange={rate => { setSpeed(rate); if (audioRef.current) audioRef.current.playbackRate = rate; }}/></div>
       </div>
       <div className="space-y-5">{item.questions.map((question, questionIndex) => <fieldset key={questionIndex} className="space-y-2">
         <legend className="font-semibold mb-2">Câu {questionIndex + 1}. {question.prompt}</legend>
@@ -87,11 +86,11 @@ export function JlptListeningPractice() {
         })}</div>
         {submitted && <p className="text-sm text-[var(--color-text-secondary)]"><strong>{answers[questionIndex] === question.answer ? 'Đúng.' : `Đáp án: ${String.fromCharCode(65 + question.answer)}.`}</strong> {question.explanation}</p>}
       </fieldset>)}</div>
-      {!submitted ? <button className="study-button study-button-primary" disabled={Object.keys(answers).length !== item.questions.length} onClick={submit}><Check size={16} /> Nộp bài và xem lời dịch</button> : <div className="flex flex-wrap items-center gap-3"><p role="status" className="font-semibold">Kết quả: {correct}/{item.questions.length} câu đúng</p><button className="study-button" onClick={retry}><RotateCcw size={16} /> Làm lại</button><button className="study-button" onClick={() => selectItem(items[(items.findIndex(entry => entry.id === item.id) + 1) % items.length].id)}>Bài tiếp theo →</button></div>}
+      {!submitted ? <button className="study-button study-button-primary" disabled={Object.keys(answers).length !== item.questions.length} onClick={submit}><Check size={16} /> Nộp bài và xem lời dịch</button> : <div className="flex flex-wrap items-center gap-3"><p role="status" className="font-semibold">Kết quả: {correct}/{item.questions.length} câu đúng</p><button className="study-button" onClick={retry}><RotateCcw size={16} /> Làm lại</button><button className="study-button" onClick={() => selectItem(items[(items.findIndex(entry => entry.id === item.id) + 1) % items.length].id)}>Bài tiếp theo</button></div>}
     </section>
 
     {submitted && <section className="study-panel space-y-4" aria-label="Lời thoại và bản dịch từng câu">
-      <div><p className="study-eyebrow">Đối chiếu sau khi làm bài</p><h3 className="text-xl font-semibold">Lời thoại và dịch từng câu</h3></div>
+      <div><p className="lib-label">Đối chiếu sau khi làm bài</p><h3 className="text-xl font-semibold">Lời thoại và dịch từng câu</h3></div>
       <ol className="space-y-3">{item.transcript.map((line, index) => <li key={index} className="rounded-xl border border-[var(--color-border)] p-4 space-y-2"><p className="text-xs text-[var(--color-text-tertiary)]">Câu {index + 1}</p><p lang="ja" className="font-jp text-lg leading-relaxed">{line.ja}</p><p className="text-sm text-[var(--color-text-secondary)]">{line.vi}</p></li>)}</ol>
     </section>}
   </div>;

@@ -38,7 +38,7 @@ export function SessionNotices() {
     window.addEventListener('learning-storage-error', failed);
     return () => window.removeEventListener('learning-storage-error', failed);
   }, []);
-  return <div className="space-y-3 mb-5">
+  return <div className="space-y-3 mb-5 empty:hidden">
     {storageError && <p role="alert" className="text-[var(--color-error)]">Không lưu được dữ liệu trên thiết bị. Hãy kiểm tra dung lượng trình duyệt; thay đổi vừa rồi có thể chưa được lưu.</p>}
     {restoreError && <p role="alert" className="study-copy">{restoreError}</p>}
   </div>;

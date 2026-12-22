@@ -16,21 +16,24 @@ import type { JlptLevel, QuizQuestion, QuizType } from '@/types';
 import { CheckCircle, XCircle, RotateCcw } from '@/components/ui/icons';
 import { Seal } from '@/components/ui/Seal';
 import { PageHeading } from '@/components/ui/StudyUI';
+import { Segmented } from '@/components/library/LibraryParts';
+import { ChevronRight } from '@/components/ui/icons';
 import { JLPT_LEVELS, startLevel, TARGET_LEVEL_KEY } from '@/lib/targetLevel';
 
-const GROUPS: { title: string; types: { type: QuizType; title: string; description: string }[] }[] = [
+// `sample` and `ask` sketch the question each type puts to the learner.
+const GROUPS: { title: string; types: { type: QuizType; title: string; description: string; sample: string; ask: string }[] }[] = [
   { title: 'Từ vựng', types: [
-    { type: 'vocab-meaning', title: 'Từ → Nghĩa', description: 'Nhìn từ Nhật, chọn nghĩa tiếng Việt' },
-    { type: 'vocab-reading', title: 'Từ → Cách đọc', description: 'Nhìn từ Nhật, chọn cách đọc' },
-    { type: 'vocab-reverse', title: 'Nghĩa → Từ', description: 'Nhìn nghĩa tiếng Việt, chọn từ Nhật' },
-    { type: 'typing', title: 'Gõ cách đọc', description: 'Tự gõ cách đọc bằng kana hoặc romaji' },
+    { type: 'vocab-meaning', title: 'Từ → Nghĩa', description: 'Nhìn từ Nhật, chọn nghĩa tiếng Việt', sample: '水', ask: 'nghĩa?' },
+    { type: 'vocab-reading', title: 'Từ → Cách đọc', description: 'Nhìn từ Nhật, chọn cách đọc', sample: '水', ask: 'đọc?' },
+    { type: 'vocab-reverse', title: 'Nghĩa → Từ', description: 'Nhìn nghĩa tiếng Việt, chọn từ Nhật', sample: 'nước', ask: 'từ?' },
+    { type: 'typing', title: 'Gõ cách đọc', description: 'Tự gõ cách đọc bằng kana hoặc romaji', sample: '水', ask: 'gõ…' },
   ] },
   { title: 'Kanji', types: [
-    { type: 'kanji-meaning', title: 'Kanji → Hán Việt', description: 'Nhìn chữ, chọn âm Hán Việt' },
+    { type: 'kanji-meaning', title: 'Kanji → Hán Việt', description: 'Nhìn chữ, chọn âm Hán Việt', sample: '山', ask: 'âm?' },
   ] },
   { title: 'Ngữ pháp', types: [
-    { type: 'grammar-meaning', title: 'Mẫu → Nghĩa', description: 'Nhìn mẫu ngữ pháp, chọn nghĩa' },
-    { type: 'grammar-sentence', title: 'Câu → Mẫu', description: 'Đọc câu ví dụ, chọn mẫu ngữ pháp được dùng' },
+    { type: 'grammar-meaning', title: 'Mẫu → Nghĩa', description: 'Nhìn mẫu ngữ pháp, chọn nghĩa', sample: '〜たい', ask: 'nghĩa?' },
+    { type: 'grammar-sentence', title: 'Câu → Mẫu', description: 'Đọc câu ví dụ, chọn mẫu ngữ pháp được dùng', sample: '行けば', ask: 'mẫu?' },
   ] },
 ];
 
@@ -69,48 +72,35 @@ export function QuizPage() {
     );
   }
 
-  return (
-    <div className="study-page">
-      <PageHeading title="Trắc nghiệm" />
+  // Four options need at least four distinct items; a level without that content hides the type.
+  const groups = GROUPS.map(group => ({ ...group, types: group.types.map(item => ({ ...item, count: quizPoolSize(item.type, pools) })).filter(item => item.count >= 4) })).filter(group => group.types.length);
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Cấp độ">
-        {(['all', ...levels] as const).map(value => <button key={value} className={'study-button ' + (level === value ? 'study-button-primary' : '')} aria-pressed={level === value} onClick={() => setLevel(value)}>{value === 'all' ? 'Tất cả' : value}</button>)}
+  return (
+    <div className="study-page lib-page">
+      <PageHeading title="Trắc nghiệm" subtitle="Mỗi lượt 10 câu." />
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="h-scroll flex"><Segmented label="Cấp độ" options={(['all', ...levels] as const).map(value => ({ value, label: value === 'all' ? 'Tất cả' : value }))} value={level} onChange={setLevel} /></div>
+        <button className="study-button study-button-primary" disabled={!groups.some(group => group.types.some(item => item.type === 'vocab-meaning'))} onClick={() => startQuiz('vocab-meaning')}>Làm nhanh 10 câu</button>
       </div>
 
-      {GROUPS.map(group => {
-        // Four options need at least four distinct items; a level without that content hides the type.
-        const cards = group.types.map(item => ({ ...item, count: quizPoolSize(item.type, pools) })).filter(item => item.count >= 4);
-        return cards.length > 0 && <section key={group.title} className="w-full space-y-3" aria-label={group.title}>
-          <h2 className="study-eyebrow">{group.title}</h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {cards.map(item => <QuizTypeCard key={item.type} title={item.title} description={item.description} count={item.count} onClick={() => startQuiz(item.type)} />)}
-          </div>
-        </section>;
-      })}
+      {groups.map(group => <section key={group.title} aria-label={group.title}>
+        <h2 className="mb-1 text-base font-semibold text-[var(--color-text)]">{group.title}</h2>
+        <ul className="lib-quiz">
+          {group.types.map(item => <li key={item.type}>
+            <button type="button" className="lib-quiz-row focus-ring" onClick={() => startQuiz(item.type)}>
+              <span className="lib-quiz-sample" aria-hidden="true"><span lang="ja">{item.sample}</span><small>{item.ask}</small></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold text-[var(--color-text)]">{item.title}</span>
+                <span className="block text-sm text-[var(--color-text-secondary)]">{item.description}</span>
+                <span className="block text-xs tabular-nums text-[var(--color-text-tertiary)]">{item.count.toLocaleString('vi-VN')} mục</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-[var(--color-text-tertiary)]" />
+            </button>
+          </li>)}
+        </ul>
+      </section>)}
     </div>
-  );
-}
-
-function QuizTypeCard({
-  title,
-  description,
-  count,
-  onClick,
-}: {
-  title: string;
-  description: string;
-  count: number;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="study-panel !p-5 cursor-pointer text-left transition-colors duration-[var(--dur-fast)] hover:border-[var(--color-accent)] hover:bg-[var(--color-surface-hover)]"
-    >
-      <div className="mb-1 text-base font-semibold text-[var(--color-text)]">{title}</div>
-      <div className="mb-3 text-sm text-[var(--color-text-secondary)]">{description}</div>
-      <div className="text-xs text-[var(--color-text-tertiary)]">10 câu · {count.toLocaleString('vi-VN')} mục</div>
-    </button>
   );
 }
 
@@ -118,14 +108,22 @@ function QuizTypeCard({
 // Quiz Session
 // ============================================================
 
-function QuizSession({
+export function QuizSession({
   questions,
   onFinish,
   onRetry,
+  onDone,
+  exitLabel = 'Thoát',
+  renderHeader,
 }: {
   questions: QuizQuestion[];
   onFinish: () => void;
-  onRetry: () => void;
+  onRetry?: () => void;
+  /** Takes over after the last question, in place of the summary screen. */
+  onDone?: (result: { correct: number; total: number; missed: QuizQuestion[] }) => void;
+  exitLabel?: string;
+  /** A host flow's own header, given "3 / 5"; the screen then drops its bar, score and shortcut band. */
+  renderHeader?: (position: string) => React.ReactNode;
 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -165,10 +163,12 @@ function QuizSession({
       setSelectedAnswer(null);
       setAnswered(false);
       setDraft('');
+    } else if (onDone) {
+      onDone({ correct: correctCount, total: questions.length, missed });
     } else {
       setDone(true);
     }
-  }, [currentIndex, questions.length]);
+  }, [currentIndex, questions.length, onDone, correctCount, missed]);
 
   // Keyboard: 1-4 for options, Enter/Space for next
   useEffect(() => {
@@ -224,16 +224,16 @@ function QuizSession({
           </ul>
           {unsaved.length > 0
             ? <button className="study-button w-full" onClick={saveMissed}>Lưu {unsaved.length} mục sai vào Thẻ đã lưu để ôn</button>
-            : <button className="study-button w-full" onClick={() => setCurrentPage('srs')}>Đã lưu · Mở Ôn ngắt quãng →</button>}
+            : <button className="study-button w-full" onClick={() => setCurrentPage('srs')}>Đã lưu · Mở Ôn tập</button>}
         </div>}
         <div className="flex gap-4 pt-4">
-          <button
+          {onRetry && <button
             onClick={onRetry}
             className="study-button study-button-primary"
           >
             <RotateCcw size={16} />
             <span>Làm lại</span>
-          </button>
+          </button>}
           <button
             onClick={onFinish}
             className="study-button"
@@ -250,17 +250,17 @@ function QuizSession({
   return (
     <div className="fixed inset-0 z-50 bg-[var(--color-bg)] flex flex-col justify-between select-none overflow-y-auto">
       {/* Top bar */}
-      <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-6">
+      {renderHeader ? renderHeader(`${currentIndex + 1} / ${questions.length}`) : <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-6">
         <button
           onClick={onFinish}
           className="study-button !border-transparent hover:!border-[var(--color-border)]"
         >
-          <span>Thoát</span>
+          <span>{exitLabel}</span>
         </button>
 
         {/* Progress bar */}
         <div className="flex items-center gap-4">
-          <span className="text-xs font-mono font-medium text-[var(--color-text-secondary)]">
+          <span className="text-xs tabular-nums font-medium text-[var(--color-text-secondary)]">
             Câu {currentIndex + 1} / {questions.length}
           </span>
           <div className="hidden w-32 h-1.5 rounded-full bg-[var(--color-surface-alt)] overflow-hidden sm:block">
@@ -271,7 +271,7 @@ function QuizSession({
               }}
             />
           </div>
-          <span className="text-xs font-mono font-medium text-[var(--color-success)]">
+          <span className="text-xs tabular-nums font-medium text-[var(--color-success)]">
             {correctCount} đúng
           </span>
         </div>
@@ -279,16 +279,17 @@ function QuizSession({
         <div className="w-24 text-right text-xs text-[var(--color-text-tertiary)] hidden sm:block">
           Tự kiểm tra
         </div>
-      </div>
+      </div>}
 
       {/* Question canvas */}
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-6 max-w-2xl mx-auto w-full space-y-8 sm:px-6">
-        <div className="text-center space-y-3">
+        {/* Under a host header, phones put the question in the upper half and the answers by the thumb. */}
+        <div className={`text-center space-y-3 ${renderHeader ? 'flex flex-1 flex-col justify-center sm:block sm:flex-none' : ''}`}>
           <div className={`font-jp-serif break-words font-semibold text-[var(--color-text)] ${current.prompt.length > 12 ? 'text-2xl md:text-3xl' : 'text-4xl md:text-6xl'}`}>
             {current.prompt}
           </div>
           {current.promptSub && (
-            <div className="text-sm font-mono text-[var(--color-text-tertiary)]">
+            <div className="text-sm tabular-nums text-[var(--color-text-tertiary)]">
               {current.promptSub}
             </div>
           )}
@@ -387,7 +388,7 @@ function QuizSession({
                   ? 'Câu tiếp theo'
                   : 'Xem kết quả'}
               </span>
-              <kbd className="text-[11px] bg-white/20 px-2 py-0.5 rounded font-mono">
+              <kbd className="hidden rounded bg-white/20 px-2 py-0.5 font-sans text-[11px] sm:inline">
                 Space / Enter
               </kbd>
             </button>
@@ -396,7 +397,7 @@ function QuizSession({
       </div>
 
       {/* Bottom shortcut bar */}
-      <div className="px-4 py-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] text-center text-xs text-[var(--color-text-tertiary)]">
+      <div className={`hidden px-4 py-3 text-center text-xs text-[var(--color-text-tertiary)] ${renderHeader ? '[@media(hover:hover)]:sm:block' : 'border-t border-[var(--color-border)] bg-[var(--color-surface)] sm:block'}`}>
         <span>{typed ? <>Gõ rồi nhấn <kbd className="kbd-shortcut">Enter</kbd></> : <>Nhấn <kbd className="kbd-shortcut">1–4</kbd> để chọn</>}</span>
         <span className="mx-2">·</span>
         <span><kbd className="kbd-shortcut">Space</kbd> / <kbd className="kbd-shortcut">Enter</kbd> để tiếp tục</span>

@@ -30,7 +30,7 @@ export function ExplorePage() {
   const choose = <T,>(setter: (value: T) => void) => (value: T) => { setter(value); setPage(0); };
 
   return <SharedPageLayout>
-    <section className="shared-hero"><div className="shared-hero-copy"><p className="study-eyebrow">THƯ VIỆN CỘNG ĐỒNG</p><h1>Khám phá bộ thẻ</h1>
+    <section className="shared-hero"><div className="shared-hero-copy"><p className="study-eyebrow">Thư viện cộng đồng</p><h1>Khám phá bộ thẻ</h1>
       <p className="shared-meta">Bộ thẻ do người học chia sẻ. Xem trước tự do; đăng nhập để lưu thành bản riêng với lịch ôn của bạn.</p></div></section>
     <form className="mb-5 flex flex-wrap items-end gap-3" role="search" onSubmit={search}>
       <label className="min-w-56 flex-1 text-sm">Tìm bộ thẻ

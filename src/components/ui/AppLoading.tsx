@@ -1,5 +1,7 @@
 import { BRAND_LINES, BRAND_PAGE_LEFT, BRAND_PAGE_RIGHT, BRAND_RIBBON, BRAND_RING } from '@/lib/brand';
 
+import { site } from '@/config/site';
+
 type AppLoadingProps = {
   message?: string;
   fullScreen?: boolean;
@@ -48,7 +50,7 @@ export function AppLoading({ message = 'Đang mở trang…', fullScreen = false
     <div className="nhat-loading-art" aria-hidden="true">
       <InkLoader/>
     </div>
-    {fullScreen && <p className="nhat-loading-brand">SỔ NHẬT<span>MỖI NGÀY, MỘT TRANG MỚI</span></p>}
+    {fullScreen && <p className="nhat-loading-brand">{site.name}<span>{site.tagline.toLocaleUpperCase('vi')}</span></p>}
     <p className="nhat-loading-message">{message}</p>
   </div>;
 }

@@ -1,14 +1,15 @@
 import { startLevel, TARGET_LEVEL_KEY } from '@/lib/targetLevel';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Bookmark, BookmarkCheck, Search, X } from '@/components/ui/icons';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Bookmark, BookmarkCheck } from '@/components/ui/icons';
 import { useApp } from '@/hooks/useApp';
 import type { GrammarItem } from '@/types';
 import { StudySession } from '@/components/flashcard/LazyStudySession';
 import { grammarCard } from '@/lib/cards';
-import { ContentBadge, EmptyState, PageHeading } from '@/components/ui/StudyUI';
-import { DetailPane, LearnDot, LearnFilter } from '@/components/library/LibraryParts';
+import { EmptyState, PageHeading } from '@/components/ui/StudyUI';
+import { DetailPane, LearnDot, LevelHeading, LibraryFilters } from '@/components/library/LibraryParts';
 import { countStates, learnStates, stateOf, type LearnState } from '@/lib/learnState';
 import { useWide } from '@/hooks/useWide';
+import { byLevel } from '@/components/library/byLevel';
 
 export function GrammarPage() {
   const { grammar, isBookmarked, toggleBookmark, navigationTarget, clearNavigationTarget, srsCards, storage } = useApp();
@@ -33,61 +34,57 @@ export function GrammarPage() {
     setSheetOpen(true);
   }, [navigationTarget, grammar, clearNavigationTarget]);
 
-  const matching = useMemo(() => grammar.filter(item => {
+  const ordered = useMemo(() => byLevel(grammar), [grammar]);
+  const matching = useMemo(() => ordered.filter(item => {
     const text = [item.pattern, item.meaning, item.usage, item.nhom_chuc_nang, item.cong_thuc].join(' ').toLowerCase();
     return (level === 'all' || item.level === level) && (!savedOnly || isBookmarked(item.id)) && (!query.trim() || text.includes(query.trim().toLowerCase()));
-  }), [grammar, level, savedOnly, query, isBookmarked]);
+  }), [ordered, level, savedOnly, query, isBookmarked]);
   const counts = useMemo(() => countStates(matching.map(item => item.id), states), [matching, states]);
   const filtered = useMemo(() => learn === 'all' ? matching : matching.filter(item => stateOf(states, item.id) === learn), [matching, learn, states]);
   const current = filtered.find(item => item.id === selectedId) ?? filtered[0];
 
   if (flashcardMode && filtered.length) return <StudySession cards={filtered.map((item, index) => grammarCard(item, `library-grammar-${level}`, index))} deckName={`Ngữ pháp · ${level === 'all' ? 'Tất cả' : level}`} mode="flashcards" onExit={() => setFlashcardMode(false)} />;
 
-  return <div className="study-page">
-    <PageHeading title="Ngữ pháp" subtitle={filtered.length === grammar.length ? `${grammar.length} mẫu` : `${filtered.length} / ${grammar.length} mẫu`}
-      action={<button className="study-button study-button-primary" disabled={!filtered.length} onClick={() => setFlashcardMode(true)}>Học bằng thẻ →</button>} />
-    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-      <label className="study-input flex min-w-0 flex-1 items-center gap-2">
-        <Search size={18} aria-hidden="true" className="shrink-0" />
-        <span className="sr-only">Tìm mẫu ngữ pháp</span>
-        <input className="min-h-11 min-w-0 flex-1 bg-transparent outline-none" value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm mẫu, nghĩa hoặc cách dùng" />
-        {query && <button aria-label="Xóa tìm kiếm" onClick={() => setQuery('')}><X size={18}/></button>}
-      </label>
-      <div className="flex flex-wrap gap-2">
-        {(['all', 'N5', 'N4', 'N3', 'N2'] as const).map(value => <button key={value} className={'study-button ' + (level === value ? 'study-button-primary' : '')} aria-pressed={level === value} onClick={() => setLevel(value)}>{value === 'all' ? 'Tất cả' : value}</button>)}
-        <button className={'study-button ' + (savedOnly ? 'study-button-primary' : '')} aria-pressed={savedOnly} onClick={() => setSavedOnly(!savedOnly)}>Đã lưu</button>
-      </div>
-    </div>
-    <LearnFilter value={learn} counts={counts} onChange={setLearn}/>
+  const perLevel = level === 'all' ? filtered.reduce<Record<string, number>>((out, item) => ({ ...out, [item.level]: (out[item.level] ?? 0) + 1 }), {}) : null;
+
+  return <div className="study-page lib-page">
+    <PageHeading title="Ngữ pháp" subtitle={filtered.length === grammar.length ? `${grammar.length.toLocaleString('vi-VN')} mẫu` : `${filtered.length.toLocaleString('vi-VN')} / ${grammar.length.toLocaleString('vi-VN')} mẫu`} />
+    <LibraryFilters searchLabel="Tìm mẫu ngữ pháp" placeholder="Tìm mẫu, nghĩa" query={query} onQuery={setQuery}
+      levels={[{ value: 'all', label: 'Tất cả' }, { value: 'N5', label: 'N5' }, { value: 'N4', label: 'N4' }, { value: 'N3', label: 'N3' }, { value: 'N2', label: 'N2' }]} level={level} onLevel={setLevel}
+      savedOnly={savedOnly} onSaved={setSavedOnly} learn={learn} counts={counts} onLearn={setLearn}
+      action={<button className="study-button shrink-0" disabled={!filtered.length} onClick={() => setFlashcardMode(true)}>Học bằng thẻ</button>} />
     {!filtered.length ? <EmptyState title="Chưa có mẫu ngữ pháp phù hợp" detail="Thử từ khóa khác hoặc bỏ bộ lọc." action={<button className="study-button" onClick={() => { setQuery(''); setLevel('all'); setSavedOnly(false); setLearn('all'); }}>Xem tất cả</button>} /> :
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div className="space-y-2 lg:max-h-[calc(100vh-230px)] lg:overflow-y-auto">
-          {filtered.map(item => <button key={item.id} onClick={() => { setSelectedId(item.id); setSheetOpen(true); }} aria-pressed={wide && current.id === item.id}
-            className={'list-row-lazy w-full min-w-0 rounded-xl border p-4 text-left transition-colors focus-ring ' + (wide && current.id === item.id ? 'border-[var(--color-grammar)] bg-[var(--color-surface-alt)]' : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-border-strong)]')}>
-            <div className="flex items-start justify-between gap-3"><span className="font-jp-serif min-w-0 break-words text-lg font-semibold text-[var(--color-text)]">{item.pattern}</span><span className="flex shrink-0 items-center gap-2"><LearnDot state={stateOf(states, item.id)}/><span className="study-eyebrow">{item.level}</span></span></div>
-            <p className="mt-1 line-clamp-2 text-sm text-[var(--color-text-secondary)]">{item.meaning}</p>
-          </button>)}
+      <div className="lib-split">
+        <div className="lib-list">
+          {filtered.map((item, index) => <Fragment key={item.id}>
+            {perLevel && item.level !== filtered[index - 1]?.level && <LevelHeading level={item.level} count={perLevel[item.level]} unit="mẫu"/>}
+            <button onClick={() => { setSelectedId(item.id); setSheetOpen(true); }} aria-pressed={wide && current.id === item.id} className="list-row-lazy lib-row lib-row-pattern focus-ring">
+              <span className="min-w-0">
+                <span className="lib-word" lang="ja">{item.pattern}</span>
+                <span className="lib-meaning">{item.meaning}</span>
+              </span>
+              <LearnDot state={stateOf(states, item.id)}/>
+            </button>
+          </Fragment>)}
         </div>
         <DetailPane wide={wide} open={sheetOpen} title={current.pattern} onClose={() => setSheetOpen(false)}>
-          <div className="min-w-0 lg:sticky lg:top-20"><GrammarDetail item={current} bookmarked={isBookmarked(current.id)} onBookmark={() => toggleBookmark(current.id, 'grammar')} /></div>
+          <div className="min-w-0 lg:sticky lg:top-6"><GrammarDetail item={current} bookmarked={isBookmarked(current.id)} onBookmark={() => toggleBookmark(current.id, 'grammar')} /></div>
         </DetailPane>
       </div>}
   </div>;
 }
 
 function GrammarDetail({ item, bookmarked, onBookmark }: { item: GrammarItem; bookmarked: boolean; onBookmark: () => void }) {
-  return <section className="study-panel min-w-0 lg:sticky lg:top-20" aria-label={'Chi tiết ' + item.pattern}>
+  return <section className="study-panel lib-detail min-w-0" aria-label={'Chi tiết ' + item.pattern}>
     <div className="flex items-start justify-between gap-4">
-      <div className="min-w-0">
-        <ContentBadge tone="grammar">NGỮ PHÁP {item.level}</ContentBadge>
-        <h2 className="font-jp-serif mt-4 break-words text-3xl font-semibold leading-snug text-[var(--color-text)] sm:text-4xl">{item.pattern}</h2>
-        {item.reading && <p className="font-jp mt-2 break-words text-sm text-[var(--color-text-secondary)]">{item.reading}</p>}
-      </div>
-      <button className="study-button shrink-0" aria-label={bookmarked ? 'Bỏ lưu ngữ pháp' : 'Lưu ngữ pháp'} onClick={onBookmark}>{bookmarked ? <BookmarkCheck size={19} className="stamp-pop"/> : <Bookmark size={19}/>}</button>
+      <p className="lib-label">Ngữ pháp · {item.level}</p>
+      <button className="study-button shrink-0 !px-3" aria-label={bookmarked ? 'Bỏ lưu ngữ pháp' : 'Lưu ngữ pháp'} onClick={onBookmark}>{bookmarked ? <BookmarkCheck size={19} className="stamp-pop"/> : <Bookmark size={19}/>}</button>
     </div>
-    <p className="mt-5 break-words text-lg font-semibold text-[var(--color-text)]">{item.meaning}</p>
-    {item.cong_thuc && <div className="mt-5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-alt)] p-4">
-      <h3 className="study-eyebrow mb-2">CÔNG THỨC</h3><p className="font-jp whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--color-text)]">{item.cong_thuc}</p>
+    <h2 className="lib-detail-word lib-detail-pattern" lang="ja">{item.pattern}</h2>
+    {item.reading && <p className="font-jp mt-2 break-words text-sm text-[var(--color-text-secondary)]">{item.reading}</p>}
+    <p className="mt-5 break-words text-xl font-semibold text-[var(--color-text)]">{item.meaning}</p>
+    {item.cong_thuc && <div className="mt-5 border-t border-[var(--color-border)] pt-4">
+      <h3 className="lib-label mb-2">Công thức</h3><p className="font-jp whitespace-pre-wrap break-words text-base leading-relaxed text-[var(--color-text)]">{item.cong_thuc}</p>
     </div>}
     {item.giai_thich_toi_uu && <DetailSection title="Cách dùng" open><p className="study-copy whitespace-pre-wrap">{item.giai_thich_toi_uu}</p></DetailSection>}
     {item.vi_du.length > 0 && <DetailSection title={'Ví dụ (' + item.vi_du.length + ')'} open>

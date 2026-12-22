@@ -3,6 +3,7 @@ import { Check, ChevronRight } from '@/components/ui/icons';
 import { builtInLevels, type DeckKind, type DeckLevel } from '@/lib/deckCatalog';
 import { initialLevel, KIND_GLYPH, KIND_TILT, learnedPercent, levelTabLabel, nextTabIndex, summarizeLevel } from '@/lib/levelDecks';
 import type { LearningStorage } from '@/lib/storage';
+import { TARGET_LEVEL_KEY } from '@/lib/targetLevel';
 import './levelDecks.css';
 
 export type LevelRow = {
@@ -34,7 +35,7 @@ export function LevelDecks({ mode, rows, storage }: { mode: 'free' | 'scheduled'
   const summaries = useMemo(() => Object.fromEntries(levels.map(level => [level, summarizeLevel(rows.filter(row => row.level === level))])), [levels, rows]);
   const [chosen, setChosen] = useState<DeckLevel | undefined>(() => {
     let saved: unknown = null;
-    try { saved = storage.getJSON<string | null>(LEVEL_KEY, null); } catch { /* Fall back to the computed level. */ }
+    try { saved = storage.getJSON<string | null>(LEVEL_KEY, null) ?? storage.getJSON<string | null>(TARGET_LEVEL_KEY, null); } catch { /* Fall back to the computed level. */ }
     return initialLevel(levels, saved, summaries, scheduled);
   });
   if (!levels.length) return null;
@@ -57,7 +58,7 @@ export function LevelDecks({ mode, rows, storage }: { mode: 'free' | 'scheduled'
     <div role="tablist" aria-label="Trình độ" className="level-tabs" style={{ '--tabs': levels.length } as React.CSSProperties} onKeyDown={onKeyDown}>
       {levels.map(item => <button key={item} id={`${uid}-tab-${item}`} role="tab" type="button" className="level-tab" aria-selected={item === level} aria-controls={`${uid}-panel`}
         tabIndex={item === level ? 0 : -1} onClick={() => choose(item)}>
-        <strong>{item}</strong><span>{levelTabLabel(summaries[item], scheduled)}</span>
+        <strong>{item}</strong><span>{levelTabLabel(summaries[item], scheduled).replace(' đã học', '')}<span className="max-sm:hidden">{levelTabLabel(summaries[item], scheduled).endsWith(' đã học') && ' đã học'}</span></span>
       </button>)}
     </div>
     <div role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${level}`} key={level} className="level-panel">

@@ -42,7 +42,7 @@ server.middlewares.use(async (request, response, next) => {
     import {AuthProvider} from '/src/hooks/useAuth.tsx'; import {AppProvider} from '/src/hooks/useApp.tsx';
     import {StudySession} from '/src/components/flashcard/StudySession.tsx'; import '/src/index.css';
     localStorage.clear(); sessionStorage.setItem('guest:session','1');
-    localStorage.setItem('guest:n3_settings',JSON.stringify({autoPlayAudio:false,reducedMotion:true}));
+    localStorage.setItem('guest:n3_settings',JSON.stringify({autoPlayAudio:false,reducedMotion:true,showFuriganaFront:true}));
     const withConfig=${withConfig};
     const card=${JSON.stringify(card)};
     if (withConfig) Object.assign(card,{noteType:'plus',front:'勉強',reading:'べんきょう',back:'Học',backReading:'',fields:{front:'勉強[べんきょう]',back:'Học',level:'N3'},extraData:{frontFuriganaSegments:JSON.stringify([{text:'勉強',reading:'べんきょう'}])}});

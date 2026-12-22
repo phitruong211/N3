@@ -68,12 +68,12 @@ export function UnifiedDeckPage({ mode }: { mode: DeckPageMode }) {
     if (mode === 'free') {
       const hasLessons = lessonOptions(deck.cards).length > 0;
       return <DeckCard key={deck.id} summary={summary} badge={badge} hideProgress
-        primaryLabel={deck.cards.length ? hasLessons ? 'Chọn bài →' : 'Bắt đầu học →' : 'Chưa có thẻ'}
+        primaryLabel={deck.cards.length ? hasLessons ? 'Chọn bài' : 'Bắt đầu học' : 'Chưa có thẻ'}
         primaryDisabled={!deck.cards.length} onPrimary={() => freeAction(deck)}/>;
     }
     const scheduled = scheduleFor(deck);
     return <DeckCard key={deck.id} summary={summary} badge={badge} metrics={scheduleMetrics(scheduled.summary)}
-      primaryLabel={scheduled.cards.length ? 'Ôn ngay →' : scheduled.summary.newCount ? 'Học thêm →' : 'Đã hoàn thành hôm nay'}
+      primaryLabel={scheduled.cards.length ? 'Ôn ngay' : scheduled.summary.newCount ? 'Học thêm' : 'Đã hoàn thành hôm nay'}
       primaryDisabled={!scheduled.cards.length && !scheduled.summary.newCount} onPrimary={() => launchScheduled(deck)}/>;
   }
 
@@ -95,7 +95,7 @@ export function UnifiedDeckPage({ mode }: { mode: DeckPageMode }) {
     onExit={() => setSession(null)}/>;
 
   return <div className="study-page" data-reduced-motion={settings.reducedMotion || undefined}>
-    <PageHeading title={mode === 'free' ? 'Bộ thẻ' : 'Ôn ngắt quãng'} subtitle={mode === 'free' ? 'Học tự do, không ảnh hưởng lịch ôn.' : undefined}/>
+    <PageHeading title={mode === 'free' ? 'Bộ thẻ' : 'Ôn tập'} subtitle={mode === 'free' ? 'Lật thẻ tự do. Không ghi vào lịch ôn.' : 'Thẻ đến hạn hôm nay, theo lịch nhớ của bạn.'}/>
 
     <ImportedDecks mode={mode} leadingDeck={saved.cards.length ? savedCard(saved) : undefined}/>
     {/* Guests have no personal-deck section on the review page, but their saved cards still need a way in. */}

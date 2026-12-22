@@ -9,11 +9,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { AccountLearningStatus } from '@/components/auth/AccountLearningStatus';
 import { GoogleLink } from '@/components/auth/GoogleLink';
 import { UNLIMITED_NEW_CARDS } from '@/lib/deckSchedule';
+import { INKS } from '@/config/ink';
 
 // Swatch colours are fixed so each card previews its own theme whichever one is active.
 const themes: { id: ThemeMode; label: string; bg: string; surface: string; text: string; accent: string }[] = [
-  { id: 'light', label: 'Sáng', bg: '#F4F0E8', surface: '#FAF7F1', text: '#1B1A17', accent: '#2C4A3E' },
-  { id: 'dark', label: 'Tối', bg: '#0A0F1E', surface: '#0F1630', text: '#ECE6D8', accent: '#D9C08C' },
+  { id: 'light', label: 'Sáng', bg: '#F1F4F0', surface: '#FCFDFB', text: '#14201B', accent: '#17573F' },
+  { id: 'dark', label: 'Tối', bg: '#0F1D18', surface: '#152721', text: '#EEF1E8', accent: '#F0D27A' },
   { id: 'reading', label: 'Đọc sách', bg: '#EFE5CF', surface: '#F6EEDC', text: '#3A2F22', accent: '#8A4426' },
   { id: 'high-contrast', label: 'Tương phản cao', bg: '#FFFFFF', surface: '#FFFFFF', text: '#000000', accent: '#003EA8' },
 ];
@@ -23,7 +24,7 @@ const TABS: { id: Tab; label: string; detail: string }[] = [
   { id: 'account', label: 'Tài khoản', detail: 'Đăng nhập, đồng bộ, xóa dữ liệu' },
   { id: 'appearance', label: 'Giao diện', detail: 'Màu nền, cỡ chữ, hiệu ứng' },
   { id: 'study', label: 'Học tập', detail: 'Furigana, phát âm, mục tiêu ngày' },
-  { id: 'srs', label: 'Ôn ngắt quãng', detail: 'Thẻ mới mỗi ngày, lịch ôn' },
+  { id: 'srs', label: 'Lịch ôn', detail: 'Thẻ mới mỗi ngày, lịch ôn' },
 ];
 const dailyNewCardPresets = [0, 10, 20, 50, 100, 200, UNLIMITED_NEW_CARDS] as const;
 const presetLabel = (value: number) => value === 0 ? 'Chỉ ôn' : value === UNLIMITED_NEW_CARDS ? 'Không giới hạn' : String(value);
@@ -32,7 +33,8 @@ export function SettingsPage() {
   const storage = useLearningStorage();
   const { resetAllData } = storage;
   const [targetLevel, setTargetLevel] = useState(() => startLevel(storage.getJSON(TARGET_LEVEL_KEY, 'all'), JLPT_LEVELS));
-  const { settings, updateSettings, settingsSync } = useApp();
+  const { settings, updateSettings, settingsSync, ink, setInk } = useApp();
+  const inkTheme = settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : null;
   const { user, signOut, requestAuth } = useAuth();
   const [tab, setTab] = useState<Tab>('appearance');
   const [confirmReset, setConfirmReset] = useState(false);
@@ -65,12 +67,12 @@ export function SettingsPage() {
     if (!confirmReset) { setConfirmReset(true); return; }
     if (resetAllData()) window.location.reload();
   };
-  return <div className="study-page">
+  return <div className="study-page settings-page">
     <PageHeading title="Cài đặt" />
     {user && <div role="status" className="study-copy">{settingsSync.pending ? "Đang đồng bộ cài đặt…" : settingsSync.error ? <><span role="alert">{settingsSync.error} Cài đặt vẫn được giữ trên thiết bị.</span> <button className="study-button" onClick={()=>void settingsSync.retry()}>Thử lưu lại</button></> : "Cài đặt đã đồng bộ"}</div>}
     <div role="tablist" aria-label="Nhóm cài đặt" className="h-scroll -mb-2 flex max-w-full gap-6 border-b border-[var(--color-border-strong)]">
       {TABS.map(item => <button key={item.id} role="tab" id={`settings-tab-${item.id}`} aria-selected={tab === item.id} aria-controls="settings-panel" title={item.detail} onClick={() => setTab(item.id)}
-        className={`-mb-px whitespace-nowrap border-b-2 py-3.5 text-sm font-medium transition-[color,border-color] duration-[var(--dur-base)] ease-[var(--ease-out)] ${tab === item.id ? 'border-[var(--color-gold)] text-[var(--color-text)]' : 'border-transparent text-[var(--color-text-tertiary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)]'}`}>{item.label}</button>)}
+        className={`-mb-px whitespace-nowrap border-b-2 py-3.5 text-sm font-medium transition-[color,border-color] duration-[var(--dur-base)] ease-[var(--ease-out)] ${tab === item.id ? 'border-[var(--color-accent)] text-[var(--color-text)]' : 'border-transparent text-[var(--color-text-tertiary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)]'}`}>{item.label}</button>)}
     </div>
     <p className="study-copy">{TABS.find(item => item.id === tab)!.detail}.</p>
     <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`} className={`grid items-start gap-6 ${hasPreview ? 'lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.75fr)]' : 'max-w-3xl'}`}>
@@ -100,7 +102,7 @@ export function SettingsPage() {
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{themes.map(theme => {
             const active = settings.theme === theme.id;
             return <button key={theme.id} aria-pressed={active} onClick={() => updateSettings({ theme: theme.id })}
-              className={'group rounded-lg border p-2 text-left transition-[border-color,box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-0.5 ' + (active ? 'border-[var(--color-gold)] shadow-[0_0_0_1px_var(--color-gold)]' : 'border-[var(--color-border)] hover:border-[var(--color-border-strong)]')}>
+              className={'group rounded-lg border p-2 text-left transition-[border-color,box-shadow,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-0.5 ' + (active ? 'border-[var(--color-accent)] shadow-[0_0_0_1px_var(--color-accent)]' : 'border-[var(--color-border)] hover:border-[var(--color-border-strong)]')}>
               <span aria-hidden="true" className="relative block aspect-[16/10] overflow-hidden rounded-md border" style={{ background: theme.bg, borderColor: theme.text + '22' }}>
                 <span className="absolute inset-x-2 top-2 h-1.5 w-1/3 rounded-full" style={{ background: theme.text }}/>
                 <span className="absolute inset-x-2 top-5 h-1 w-1/2 rounded-full opacity-50" style={{ background: theme.text }}/>
@@ -115,9 +117,18 @@ export function SettingsPage() {
           <SettingToggle label="Giảm chuyển động" detail="Giảm hiệu ứng chuyển cảnh và lật thẻ" checked={settings.reducedMotion} onChange={value => updateSettings({ reducedMotion: value })}/>
         </section>
         <section className="study-panel">
+          <h2 className="text-base font-semibold text-[var(--color-text)]">Màu mực</h2>
+          <p className="study-copy mt-1">{inkTheme ? 'Màu nhấn của giao diện Sáng và Tối. Lưu trên thiết bị này.' : 'Giao diện Đọc sách và Tương phản cao có màu cố định. Chọn Sáng hoặc Tối để đổi màu mực.'}</p>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Màu mực">{INKS.map(item => <button key={item.id} type="button" aria-pressed={ink === item.id} disabled={!inkTheme} onClick={() => setInk(item.id)}
+            className={'study-button min-h-11 gap-2 ' + (ink === item.id ? '!border-[var(--color-accent)] !bg-[var(--color-accent-subtle)]' : '')}>
+            <span aria-hidden="true" className="size-4 shrink-0 rounded-full" style={{ background: item[inkTheme ?? 'light'] }}/>
+            <span aria-hidden="true" lang="ja" className="font-jp-serif">{item.ja}</span>{item.label}
+          </button>)}</div>
+        </section>
+        <section className="study-panel">
           <h2 className="text-base font-semibold text-[var(--color-text)]">Cỡ chữ giao diện</h2>
           <div className="mt-4 grid grid-cols-3 gap-2">{sizes.map(size => <button key={size.id} aria-pressed={settings.fontSize === size.id}
-            className={'study-button min-h-11 ' + (settings.fontSize === size.id ? 'study-button-primary' : '')}
+            className={'study-button min-h-11 ' + (settings.fontSize === size.id ? '!border-[var(--color-accent)] !bg-[var(--color-accent-subtle)]' : '')}
             onClick={() => updateSettings({ fontSize: size.id })}>{size.label}</button>)}</div>
         </section>
         </>}
@@ -126,7 +137,7 @@ export function SettingsPage() {
           <h2 className="text-base font-semibold text-[var(--color-text)]">Cấp độ mục tiêu</h2>
           <p className="study-copy mt-1">Thư viện và Trắc nghiệm sẽ mở sẵn ở cấp này. Lưu trên thiết bị này.</p>
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Cấp độ mục tiêu">
-            {(['all', ...JLPT_LEVELS] as const).map(value => <button key={value} className={'study-button ' + (targetLevel === value ? 'study-button-primary' : '')} aria-pressed={targetLevel === value}
+            {(['all', ...JLPT_LEVELS] as const).map(value => <button key={value} className={'study-button ' + (targetLevel === value ? '!border-[var(--color-accent)] !bg-[var(--color-accent-subtle)]' : '')} aria-pressed={targetLevel === value}
               onClick={() => { storage.setJSON(TARGET_LEVEL_KEY, value); setTargetLevel(value); }}>{value === 'all' ? 'Tất cả' : value}</button>)}
           </div>
           {targetLevel === 'N1' && <p className="study-copy mt-3">Nội dung N1 đang được bổ sung; hiện mới có Kanji N2–N1.</p>}
@@ -137,7 +148,7 @@ export function SettingsPage() {
           <SettingToggle label="Hiện furigana mặt sau" detail="Hiện hiragana trên Kanji sau khi lật thẻ" checked={settings.showFuriganaBack} onChange={value => updateSettings({ showFuriganaBack: value })}/>
           <SettingToggle label="Tự phát âm" detail="Đọc thẻ khi bắt đầu học nếu trình duyệt hỗ trợ" checked={settings.autoPlayAudio} onChange={value=>updateSettings({autoPlayAudio:value})}/>
           <label className="block py-3">Mục tiêu mỗi ngày (thẻ)<input className="study-input" type="number" min={1} max={1000} value={settings.dailyGoal} onChange={e=>updateSettings({dailyGoal:Math.max(1,Math.min(1000,Math.round(Number(e.target.value)||1)))})}/></label>
-          <p className="study-copy">Tính mọi thẻ bạn học hoặc ôn trong ngày. Số thẻ mới mỗi ngày chỉnh ở tab Ôn ngắt quãng.</p>
+          <p className="study-copy">Tính mọi thẻ bạn học hoặc ôn trong ngày. Số thẻ mới mỗi ngày chỉnh ở tab Lịch ôn.</p>
         </section>
         {user && <section className="study-panel">
           <h2 className="text-base font-semibold text-[var(--color-text)]">Nhắc học trên Discord</h2>
@@ -155,9 +166,9 @@ export function SettingsPage() {
         </>}
         {tab === 'srs' && <>
         <section className="study-panel">
-          <h2 className="text-base font-semibold text-[var(--color-text)]">Ôn ngắt quãng</h2>
+          <h2 className="text-base font-semibold text-[var(--color-text)]">Lịch ôn</h2>
           <p className="study-copy mt-1">Nếu không nhớ đáp án, hãy chọn Quên; Khó chỉ dùng khi bạn vẫn nhớ nhưng phải suy nghĩ nhiều.</p>
-          <div className="mt-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4 sm:p-5">
+          <div className="mt-5 border-t border-[var(--color-border)] pt-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <label htmlFor="srs-daily-new-limit" className="block text-sm font-semibold text-[var(--color-text)]">Giới hạn thẻ mới mỗi ngày</label>
@@ -183,13 +194,13 @@ export function SettingsPage() {
             </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Chọn nhanh giới hạn thẻ mới">
-              <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-text-tertiary)]">Chọn nhanh</span>
+              <span className="mr-1 text-sm text-[var(--color-text-tertiary)]">Chọn nhanh</span>
               {dailyNewCardPresets.map(value => <button
                 key={value}
                 type="button"
                 aria-pressed={settings.srsDailyNewLimit === value}
                 className={'min-h-11 min-w-11 rounded-lg border px-3 text-sm font-semibold transition-colors focus-ring ' + (settings.srsDailyNewLimit === value
-                  ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-text-inverse)]'
+                  ? 'border-[var(--color-accent)] bg-[var(--color-accent-subtle)] text-[var(--color-accent-text)]'
                   : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)]')}
                 onClick={() => changeDailyNewLimit(value)}
               >{presetLabel(value)}</button>)}
@@ -220,15 +231,15 @@ export function SettingsPage() {
           <p className="mt-5 text-sm font-semibold">Mức ghi nhớ mục tiêu</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             {([{ value: 0.9, label: 'Cân bằng · 90%' }, { value: 0.93, label: 'Ghi nhớ cao · 93%' }, { value: 0.95, label: 'Ôn kỹ · 95%' }] as const).map(option =>
-              <button key={option.value} className={'study-button ' + (settings.srsDesiredRetention === option.value ? 'study-button-primary' : '')} aria-pressed={settings.srsDesiredRetention === option.value} onClick={() => updateSettings({ srsDesiredRetention: option.value })}>{option.label}</button>)}
+              <button key={option.value} className={'study-button ' + (settings.srsDesiredRetention === option.value ? '!border-[var(--color-accent)] !bg-[var(--color-accent-subtle)]' : '')} aria-pressed={settings.srsDesiredRetention === option.value} onClick={() => updateSettings({ srsDesiredRetention: option.value })}>{option.label}</button>)}
           </div>
           <button className="study-button mt-4" onClick={() => { setSrsError(''); updateSettings({ srsDailyNewLimit: 20, srsAgainMinutes: 1, srsGoodMinutes: 10, srsDesiredRetention: 0.9 }); }}>Khôi phục mặc định</button>
         </section>
         </>}
       </div>
       {hasPreview && <section className="study-panel lg:sticky lg:top-20">
-        <p className="study-eyebrow">XEM TRƯỚC</p>
-        <div className="mt-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-6 text-center">
+        <p className="study-eyebrow">Xem trước</p>
+        <div className="mt-4 border-y border-[var(--color-border)] py-6 text-center">
           <p className="study-eyebrow mb-2">Mặt trước</p>
           {settings.showFuriganaFront && <p className="font-jp text-sm text-[var(--color-text-secondary)]">じゅんび</p>}
           <p className="font-jp-serif mt-2 text-5xl text-[var(--color-text)]">準備</p>

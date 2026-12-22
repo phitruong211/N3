@@ -91,6 +91,7 @@ try {
       import {BrowserRouter} from '${dep('react-router-dom')}';
       import {AuthProvider,useAuth} from '${authUrl}';
       import {AppProvider} from '${appUrl}';
+      import '/src/index.css';
       import {StudySession} from '/src/components/flashcard/StudySession.tsx';
       const cards=[1,2].map(i=>({id:'card-'+i,deckId:'test',front:'Question '+i,back:'Answer '+i,type:'${type}',tags:[],source:'${source}',position:i}));
       function Harness(){const {user,sessionKey}=useAuth();return user?React.createElement(AppProvider,{key:sessionKey},React.createElement(StudySession,{cards,deckName:'Queue test',mode:new URLSearchParams(location.search).get('mode') || 'anki',onExit:()=>{}})):null;}

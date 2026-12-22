@@ -20,7 +20,7 @@ server.middlewares.use(async (request,response,next) => {
     import {AuthProvider} from '/src/hooks/useAuth.tsx';import {AppProvider} from '/src/hooks/useApp.tsx';
     import {DeckCard} from '/src/components/flashcard/DeckCard.tsx';import {StudySession} from '/src/components/flashcard/StudySession.tsx';import {defaultDeckTemplate} from '/src/lib/ankiImport.ts';import '/src/index.css';
     localStorage.clear();sessionStorage.setItem('guest:session','1');
-    localStorage.setItem('guest:n3_settings',JSON.stringify({theme:'${appTheme}',autoPlayAudio:false,reducedMotion:false}));
+    localStorage.setItem('guest:n3_settings',JSON.stringify({theme:'${appTheme}',autoPlayAudio:false,reducedMotion:false,showFuriganaFront:true}));
     const template=defaultDeckTemplate();template.front.style.theme=template.back.style.theme='${theme}';
     createRoot(document.getElementById('root')).render(React.createElement(BrowserRouter,null,React.createElement(AuthProvider,null,React.createElement(AppProvider,null,'${mode}' === 'decks' ? React.createElement('div',{style:{padding:32,display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(260px,1fr))',gap:16}},...['Kanji N4','Từ vựng N4','Ngữ pháp N4'].map((name,i)=>React.createElement(DeckCard,{summary:{name,totalCards:120+i*40,newCount:24,dueCount:12},badge:{label:['Kanji','Từ vựng','Ngữ pháp'][i],tone:'kanji'},primaryLabel:'Học ngay →',onPrimary:()=>{window.deckOpened=true;},metrics:[{label:'Cần ôn',value:12},{label:'Mới',value:24}]}))) : React.createElement(StudySession,{cards:${JSON.stringify(cards)},deckName:'Kanji N4',mode:'${mode}',template,onExit:()=>{window.sessionExited=true;}})))));
   </script></body></html>`);

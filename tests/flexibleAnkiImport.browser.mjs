@@ -30,7 +30,7 @@ try {
   assert.equal(await page.getByLabel("Trường cho Question").inputValue(), "front");
   assert.equal(await page.getByLabel("Trường cho Meaning").inputValue(), "back");
   assert.equal(await page.getByLabel("Trường cho Sentence").inputValue(), "col3");
-  const back = page.getByText("MẶT SAU", { exact: true }).locator("..");
+  const back = page.getByText("Mặt sau", { exact: true }).locator("..");
   assert.deepEqual(await back.locator("section p").allTextContents(), ["Sentence"]);
   assert.deepEqual(await back.locator("ruby rt").allTextContents(), ["おか", "うえ"]);
   // Moving the column to another field takes it off the back and the card keeps working.

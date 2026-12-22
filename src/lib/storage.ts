@@ -13,6 +13,7 @@ import type {
 } from '../types';
 import { formatDate } from './srs.ts';
 import { UNLIMITED_NEW_CARDS } from './deckSchedule.ts';
+import { site } from '../config/site.ts';
 
 const KEYS = {
   SRS_CARDS_VOCAB_V1: 'srs_cards_vocab_v1',
@@ -214,13 +215,13 @@ export function createLearningStorage(scope: StorageScope) {
   // --- Settings ---
 
   const DEFAULT_SETTINGS: AppSettings = {
-    theme: 'light',
+    theme: site.defaults.theme,
     fontSize: 'medium',
     showFurigana: true,
-    showFuriganaFront: true,
+    showFuriganaFront: false,
     showFuriganaBack: true,
     autoPlayAudio: false,
-    dailyGoal: 20,
+    dailyGoal: site.defaults.dailyGoal,
     ankiSessionMinutes: 0,
     srsDailyNewLimit: 20,
     srsAgainMinutes: 1,
@@ -242,7 +243,7 @@ export function createLearningStorage(scope: StorageScope) {
     return {
       ...DEFAULT_SETTINGS,
       ...stored,
-      showFuriganaFront: typeof stored.showFuriganaFront === 'boolean' ? stored.showFuriganaFront : (stored.showFurigana ?? true),
+      showFuriganaFront: typeof stored.showFuriganaFront === 'boolean' ? stored.showFuriganaFront : (stored.showFurigana ?? DEFAULT_SETTINGS.showFuriganaFront),
       showFuriganaBack: typeof stored.showFuriganaBack === 'boolean' ? stored.showFuriganaBack : (stored.showFurigana ?? true),
       ankiSessionMinutes: Number.isFinite(requestedMinutes)
         ? Math.min(180, Math.max(0, Math.round(requestedMinutes)))

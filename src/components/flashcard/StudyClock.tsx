@@ -41,6 +41,6 @@ export function StudyClock({ seconds }: { seconds: number }) {
       })}
     </svg>
     <span className="study-clock-digits">{time}</span>
-    <span className="study-clock-label">THỜI GIAN HỌC</span>
+    <span className="study-clock-label">Thời gian học</span>
   </div>;
 }

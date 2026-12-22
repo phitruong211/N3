@@ -5,7 +5,7 @@
 // Each page maps to one navigation item, one mental model
 // ============================================================
 
-import React, { Suspense, lazy, useEffect, type ReactNode } from 'react';
+import React, { Suspense, lazy, useEffect, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppProvider, useApp, type LibraryPart } from '@/hooks/useApp';
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -18,6 +18,7 @@ import { DiscordLoginPage } from '@/components/auth/DiscordLoginPage';
 import { inDiscordActivity } from '@/lib/discordActivity';
 import { NotFoundPage } from '@/components/layout/NotFoundPage';
 import { resolveInitialPath } from '@/lib/navigation';
+import { isModuleEnabled, MODULES, type AppModule, type RoutedPageId } from '@/modules/registry';
 import { LibraryLayout } from '@/components/library/LibraryLayout';
 import { SharedGroupPage } from '@/components/flashcard/SharedGroupPage';
 import { SharedDeckPage } from '@/components/flashcard/SharedDeckPage';
@@ -43,8 +44,23 @@ const ExamPage = lazy(() => import('@/components/exam/ExamPage').then(module => 
 const LessonsPage = lazy(() => import('@/components/lessons/LessonsPage').then(module => ({ default: module.LessonsPage })));
 const SettingsPage = lazy(() => import('@/components/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 
-// Constants, so a gate's effect does not re-run on every render.
-const VOCABULARY: readonly LibraryPart[] = ['vocabulary'], KANJI: readonly LibraryPart[] = ['kanji'], GRAMMAR: readonly LibraryPart[] = ['grammar'];
+const SessionPage = lazy(() => import('@/components/session/SessionPage').then((module) => ({ default: module.SessionPage })));
+
+/** One component per module with a route; a module without one fails to type-check. */
+const PAGES: Record<RoutedPageId, ComponentType> = {
+  dashboard: Dashboard, library: LibraryHome, kana: KanaPage, vocabulary: VocabularyPage, grammar: GrammarPage, kanji: KanjiPage,
+  listening: ListeningPage, exam: ExamPage, lessons: LessonsPage, flashcards: FlashcardPage, srs: AnkiPage, quiz: QuizPage,
+  progress: ProgressPage, bookmarks: BookmarksPage, settings: SettingsPage, session: SessionPage,
+};
+const ROUTED = MODULES.filter(module => !module.alias);
+const inLibrary = (module: AppModule) => module.path === '/library' || module.path.startsWith('/library/');
+
+function moduleElement(module: AppModule) {
+  if (!isModuleEnabled(module.id)) return <Navigate replace to="/today" />;
+  const Page = PAGES[module.id as RoutedPageId];
+  if (!module.library) return <Page />;
+  return <LibraryGate parts={module.library === 'all' ? undefined : module.library}><Page /></LibraryGate>;
+}
 
 /** Library pages wait here for the parts they read (all by default); the data downloads the first time one is opened. */
 function LibraryGate({ parts, children }: { parts?: readonly LibraryPart[]; children: ReactNode }) {
@@ -79,25 +95,14 @@ function AppContent() {
         <div key={location.pathname.split('/')[1]} className="page-enter">
         <Routes>
           <Route path="/" element={<RootRedirect />} />
-          <Route path="/today" element={<Dashboard />} />
           {/* The dictionary was removed; old links land on the word list. */}
           <Route path="/dictionary/*" element={<Navigate replace to="/library/vocabulary" />} />
           <Route path="/library" element={<LibraryLayout />}>
-            <Route index element={<LibraryHome />} />
-            <Route path="kana" element={<KanaPage />} />
-            <Route path="vocabulary" element={<LibraryGate parts={VOCABULARY}><VocabularyPage /></LibraryGate>} />
-            <Route path="grammar" element={<LibraryGate parts={GRAMMAR}><GrammarPage /></LibraryGate>} />
-            <Route path="kanji" element={<LibraryGate parts={KANJI}><KanjiPage /></LibraryGate>} />
-            <Route path="listening" element={<ListeningPage />} />
-            <Route path="exam" element={<ExamPage />} />
+            {ROUTED.filter(inLibrary).map(module => module.path === '/library'
+              ? <Route key={module.id} index element={moduleElement(module)} />
+              : <Route key={module.id} path={module.path.slice('/library/'.length)} element={moduleElement(module)} />)}
           </Route>
-          <Route path="/decks" element={<LibraryGate><FlashcardPage /></LibraryGate>} />
-          <Route path="/review" element={<LibraryGate><AnkiPage /></LibraryGate>} />
-          <Route path="/lessons" element={<LibraryGate parts={GRAMMAR}><LessonsPage /></LibraryGate>} />
-          <Route path="/quiz" element={<LibraryGate><QuizPage /></LibraryGate>} />
-          <Route path="/progress" element={<LibraryGate><ProgressPage /></LibraryGate>} />
-          <Route path="/saved" element={<LibraryGate><BookmarksPage /></LibraryGate>} />
-          <Route path="/settings" element={<SettingsPage />} />
+          {ROUTED.filter(module => !inLibrary(module)).map(module => <Route key={module.id} path={module.path} element={moduleElement(module)} />)}
           <Route path="/admin/reports" element={<AdminReportsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

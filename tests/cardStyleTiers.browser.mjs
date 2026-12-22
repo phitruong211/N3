@@ -88,7 +88,7 @@ try {
   await deck.getByLabel("Màu chữ", { exact: true }).fill("#fdf6e3");
   await deck.getByLabel("Cỡ chữ", { exact: true }).fill("40");
   assert.deepEqual(await page.evaluate(() => window.preview.style), { colors: { bg: "#112233", fg: "#fdf6e3" }, font: { family: "lexend", size: 40 } });
-  const sample = page.getByText("1 · MẶT TRƯỚC").locator("..");
+  const sample = page.getByText("1 · Mặt trước").locator("..");
   assert.equal(await sample.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(17, 34, 51)");
   assert.match(await sample.locator('[data-field="front"]').evaluate(el => getComputedStyle(el).fontFamily), /Lexend/);
   assert.equal(await page.getByText(/tương phản/).count(), 0);
@@ -101,7 +101,7 @@ try {
   await own.getByLabel("Màu chữ", { exact: true }).fill("#ff0000");
   await page.getByRole("button", { name: "Xong" }).click();
   assert.deepEqual(await page.evaluate(() => window.preview.cards[0].style), { colors: { fg: "#ff0000" } });
-  assert.equal(await page.getByText("1 · MẶT TRƯỚC").locator("..").evaluate(el => getComputedStyle(el).color), "rgb(255, 0, 0)");
+  assert.equal(await page.getByText("1 · Mặt trước").locator("..").evaluate(el => getComputedStyle(el).color), "rgb(255, 0, 0)");
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   assert.deepEqual(errors, []);

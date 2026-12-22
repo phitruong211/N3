@@ -1,24 +1,19 @@
 import type { PageId } from '@/types';
-import { NavDecks, NavLessons, NavLibrary, NavQuiz, NavReview, NavToday, type Icon } from '@/components/ui/icons';
+import { moduleFor, navModules, type NavGroup } from '@/modules/registry';
+import { NavDecks, NavLessons, NavLibrary, NavQuiz, NavReview, NavToday, NotebookPen, type Icon } from '@/components/ui/icons';
 
-export type NavigationItem = { page: PageId; label: string; icon: Icon; shortcut?: string };
+export type NavigationItem = { page: PageId; label: string; icon: Icon; group?: NavGroup };
 
-export const PRIMARY_NAV_ITEMS: NavigationItem[] = [
-  { page: 'dashboard', label: 'Hôm nay', icon: NavToday, shortcut: 'G D' },
-  { page: 'library', label: 'Thư viện', icon: NavLibrary, shortcut: 'G V' },
-  { page: 'lessons', label: 'Bài giảng', icon: NavLessons, shortcut: 'G L' },
-  { page: 'flashcards', label: 'Bộ thẻ', icon: NavDecks, shortcut: 'G F' },
-  { page: 'srs', label: 'Ôn ngắt quãng', icon: NavReview, shortcut: 'G S' },
-  { page: 'quiz', label: 'Trắc nghiệm', icon: NavQuiz, shortcut: 'G Q' },
-];
+const ICONS: Partial<Record<PageId, Icon>> = { dashboard: NavToday, library: NavLibrary, lessons: NavLessons, flashcards: NavDecks, srs: NavReview, quiz: NavQuiz, progress: NotebookPen };
 
-// Phones show the same six; short labels keep them on one row.
-const MOBILE_LABELS: Partial<Record<PageId, string>> = { srs: 'Ôn tập', quiz: 'Kiểm tra' };
-export const MOBILE_NAV_ITEMS: NavigationItem[] = PRIMARY_NAV_ITEMS.map(item => ({ ...item, label: MOBILE_LABELS[item.page] ?? item.label }));
+export const NAV_GROUPS: { id: NavGroup; heading?: string }[] = [{ id: 'today' }, { id: 'learn', heading: 'Học' }, { id: 'practice', heading: 'Luyện' }, { id: 'you' }];
+
+const modules = navModules();
+export const PRIMARY_NAV_ITEMS: NavigationItem[] = modules.map(module => ({ page: module.id, label: module.nav!.label, icon: ICONS[module.id] ?? NavToday, group: module.nav!.group }));
+export const MOBILE_NAV_ITEMS: NavigationItem[] = PRIMARY_NAV_ITEMS.filter(item => moduleFor(item.page).nav?.mobile)
+  .map(item => ({ ...item, label: moduleFor(item.page).nav!.shortLabel ?? item.label }));
 
 export function isNavigationItemActive(item: NavigationItem, currentPage: PageId): boolean {
-  if (item.page === 'library') return ['library', 'vocabulary', 'kana', 'grammar', 'kanji', 'listening', 'exam'].includes(currentPage);
-  if (item.page === 'flashcards') return currentPage === 'flashcards';
-  if (item.page === 'srs') return currentPage === 'srs' || currentPage === 'anki';
-  return item.page === currentPage;
+  for (let page: PageId | undefined = currentPage; page; page = moduleFor(page).parent) if (page === item.page) return true;
+  return false;
 }

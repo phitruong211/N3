@@ -77,7 +77,7 @@ export function LessonsPage() {
   }
 
   return <div className={'study-page' + (focus ? ' is-lesson-focus' : '')}>
-    <PageHeading title="Bài giảng ngữ pháp N4–N3" subtitle={`${GROUPS.length} bài · ${TOTAL} mẫu · mỗi bài đi từng bước: mở đầu → từng mẫu → phân biệt → kiểm tra`}
+    <PageHeading title="Bài giảng ngữ pháp N4–N3" subtitle={`${GROUPS.length} bài · ${TOTAL} mẫu · mỗi bài đi từng bước: mở đầu, từng mẫu, phân biệt, kiểm tra`}
       action={<button type="button" className="study-button" onClick={() => setN2({ lesson: 0 })}>Ngữ pháp N2 <ChevronRight size={16} aria-hidden="true"/></button>}/>
     <div className="lesson-layout">
       <nav className="lesson-groups" aria-label="Bài học">
@@ -261,8 +261,8 @@ function Lesson({ group, best, tools, onGo, onScore }: { group: LessonGroup; bes
         </div>
       </div>
       <div className="lesson-nav">
-        <button type="button" className="study-button" disabled={now === 0} onClick={() => go(now - 1)}>← Quay lại</button>
-        <button type="button" className="study-button study-button-primary lesson-next" onClick={forward}>{now < steps.length - 1 ? 'Tiếp →' : next ? `Bài ${next.id - 1}. ${next.short} →` : '15 cặp hay ra thi →'}</button>
+        <button type="button" className="study-button" disabled={now === 0} onClick={() => go(now - 1)}>Quay lại</button>
+        <button type="button" className="study-button study-button-primary lesson-next" onClick={forward}>{now < steps.length - 1 ? 'Tiếp' : next ? `Bài ${next.id - 1}. ${next.short}` : '15 cặp hay ra thi'}</button>
       </div>
       <p className="lesson-keyhint" aria-hidden="true">Dùng phím ← → để chuyển bước</p>
     </>}
@@ -470,7 +470,7 @@ function TopPairs({ onGo }: { onGo: (id: number) => void }) {
       return <li key={key.t}>
         <b lang="ja" className="font-jp">{key.t}</b>
         <p>{key.q}</p>
-        <button type="button" className="lesson-go" onClick={() => onGo(key.g)}>Học bài {key.g - 1}. {group?.short} →</button>
+        <button type="button" className="lesson-go" onClick={() => onGo(key.g)}>Học bài {key.g - 1}. {group?.short}</button>
       </li>;
     })}</ol>
   </>;

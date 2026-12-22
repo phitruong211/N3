@@ -127,7 +127,7 @@ export function CardFields({
         <div className={`grid gap-3 ${compact ? "" : "sm:grid-cols-2"}`}>
           {(["front", "back"] as const).map((side) => (
             <div key={side} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-              <p className="study-eyebrow mb-3">XEM TRƯỚC {side === "front" ? "MẶT TRƯỚC" : "MẶT SAU"}</p>
+              <p className="study-eyebrow mb-3">Xem trước {side === "front" ? "mặt trước" : "mặt sau"}</p>
               <p lang="ja" className="font-jp whitespace-pre-wrap break-words text-xl leading-loose">
                 <FuriganaText
                   text={card[side]}

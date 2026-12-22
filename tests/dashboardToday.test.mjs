@@ -1,33 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { daypart, weekStamps, wordOfDay } from '../src/components/dashboard/todayData.ts';
+import { doneSentence, greeting, planSentence, recentPages, wordOfDay } from '../src/components/dashboard/todayData.ts';
 
-test('greeting keeps its original cut-offs and the sky follows the hour', () => {
-  const cases = [[0, 'Chào buổi sáng', 'night'], [4, 'Chào buổi sáng', 'night'], [5, 'Chào buổi sáng', 'dawn'], [10, 'Chào buổi sáng', 'dawn'],
-    [11, 'Chào buổi trưa', 'day'], [13, 'Chào buổi trưa', 'day'], [14, 'Chào buổi chiều', 'day'], [16, 'Chào buổi chiều', 'day'],
-    [17, 'Chào buổi chiều', 'dusk'], [19, 'Chào buổi tối', 'dusk'], [20, 'Chào buổi tối', 'night'], [23, 'Chào buổi tối', 'night']];
-  for (const [hour, greeting, part] of cases) assert.deepEqual(daypart(hour), { part, greeting }, `hour ${hour}`);
+test('greeting keeps its cut-offs', () => {
+  const cases = [[0, 'Chào buổi sáng'], [10, 'Chào buổi sáng'], [11, 'Chào buổi trưa'], [13, 'Chào buổi trưa'],
+    [14, 'Chào buổi chiều'], [17, 'Chào buổi chiều'], [18, 'Chào buổi tối'], [23, 'Chào buổi tối']];
+  for (const [hour, expected] of cases) assert.equal(greeting(hour), expected, `hour ${hour}`);
 });
 
-test('week starts on Monday and marks studied days and today', () => {
-  const days = [{ date: '2026-10-19', cardsReviewed: 5 }, { date: '2026-10-20', cardsReviewed: 0 }, { date: '2026-10-25', cardsReviewed: 2 }, { date: '2026-10-18', cardsReviewed: 9 }];
-  const week = weekStamps(days, new Date(2026, 9, 20)); // Tuesday
-  assert.deepEqual(week.map(day => day.date), ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25']);
-  assert.deepEqual(week.map(day => day.studied), [true, false, false, false, false, false, true]);
-  assert.deepEqual(week.map(day => day.isToday), [false, true, false, false, false, false, false]);
+test('recent pages: 14 local days ending today, filled by the goal, across a year border', () => {
+  const pages = recentPages([
+    { date: '2025-12-29', cardsReviewed: 24, timeSpent: 9.2 }, { date: '2025-12-31', cardsReviewed: 5, timeSpent: 0 },
+    { date: '2025-12-01', cardsReviewed: 99, timeSpent: 1 },
+  ], 20, new Date(2026, 0, 1));
+  assert.equal(pages.length, 14);
+  assert.equal(pages[0].date, '2025-12-19');
+  assert.equal(pages[13].label, 'Hôm nay');
+  assert.deepEqual(pages[10], { date: '2025-12-29', label: 'T2 29/12', text: 'Thứ hai 29/12: 24 thẻ, 9 phút', fill: 1, complete: true });
+  assert.deepEqual([pages[12].fill, pages[12].complete, pages[12].text], [.25, false, 'Thứ tư 31/12: 5 thẻ']);
+  assert.equal(pages[13].text, 'Thứ năm 1/1: chưa học');
+  assert.equal(pages.filter(page => page.fill > 0).length, 2);
 });
 
-test('a Sunday still belongs to the week that began on the previous Monday', () => {
-  const week = weekStamps([], new Date(2026, 9, 25));
-  assert.equal(week[0].date, '2026-10-19');
-  assert.equal(week[6].isToday, true);
-  assert.equal(week[6].label, '日');
-});
-
-test('week crosses month and year borders', () => {
-  const week = weekStamps([], new Date(2026, 0, 1)); // Thursday
-  assert.equal(week[0].date, '2025-12-29');
-  assert.equal(week[6].date, '2026-01-04');
+test('sentences leave out what is zero', () => {
+  assert.equal(planSentence({ due: 12, fresh: 8, backlog: 34 }, 8), '12 thẻ ôn lại, 8 thẻ mới, khoảng 8 phút. Còn 34 thẻ đến hạn cho buổi sau.');
+  assert.equal(planSentence({ due: 0, fresh: 8, backlog: 0 }, 3), '8 thẻ mới, khoảng 3 phút.');
+  assert.equal(planSentence({ due: 4, fresh: 0, backlog: 0 }, 2), '4 thẻ ôn lại, khoảng 2 phút.');
+  assert.equal(planSentence({ due: 0, fresh: 0, backlog: 0 }, 1), '');
+  assert.equal(doneSentence(24, 11.4), 'Trang hôm nay đã kín. 24 thẻ, 11 phút.');
+  assert.equal(doneSentence(24, 0), 'Trang hôm nay đã kín. 24 thẻ.');
+  assert.equal(doneSentence(0, 0), 'Trang hôm nay đã kín.');
 });
 
 test('word of the day is stable within a day and empty-safe', () => {

@@ -11,12 +11,12 @@ import { fold, romajiToKana } from './searchIndex.ts';
 
 export interface QuizPools { vocabulary: VocabItem[]; kanji: KanjiItem[]; grammar: GrammarItem[] }
 
-interface Row { id: string; itemType: QuizQuestion['itemType']; prompt: string; sub?: string; answer: string; explanation: string }
+interface Row { id: string; itemType: QuizQuestion['itemType']; prompt: string; sub?: string; answer: string; explanation: string; level?: string }
 
 const KANA_ONLY = /^[ぁ-んァ-ヶー]+$/;
 
 const vocabRow = (v: VocabItem, prompt: string, sub: string, answer: string): Row =>
-  ({ id: v.id, itemType: 'vocabulary', prompt, sub, answer, explanation: `${v.kanji} (${v.hiragana}) = ${v.meaning}` });
+  ({ id: v.id, itemType: 'vocabulary', level: v.level, prompt, sub, answer, explanation: `${v.kanji} (${v.hiragana}) = ${v.meaning}` });
 
 const SPECS: Record<QuizType, { typed?: boolean; rows: (pools: QuizPools) => Row[] }> = {
   'vocab-meaning': { rows: p => p.vocabulary.map(v => vocabRow(v, v.kanji, v.hiragana, v.meaning)) },
@@ -40,18 +40,37 @@ export const quizPoolSize = (type: QuizType, pools: QuizPools) => usable(SPECS[t
 
 const usable = (rows: Row[]) => rows.filter(row => row.prompt.trim() && row.answer.trim());
 
-export function generateQuiz(type: QuizType, pools: QuizPools, count = 10): QuizQuestion[] {
-  const spec = SPECS[type];
-  const rows = usable(spec.rows(pools));
-  return shuffle(rows).slice(0, count).map((row, i) => {
-    // Distinct wrong answers only: two identical options would make the question unfair.
-    const wrong = spec.typed ? [] : [...new Set(shuffle(rows).map(other => other.answer).filter(answer => answer !== row.answer))].slice(0, 3);
-    return {
-      id: `quiz-${i}`, type, prompt: row.prompt, promptSub: row.sub, correctAnswer: row.answer,
-      options: spec.typed ? [] : shuffle([row.answer, ...wrong]),
-      explanation: row.explanation, itemId: row.id, itemType: row.itemType,
-    };
+export function generateQuiz(type: QuizType, pools: QuizPools, count = 10, onlyIds?: ReadonlySet<string>): QuizQuestion[] {
+  const rows = usable(SPECS[type].rows(pools));
+  const asked = onlyIds ? rows.filter(row => onlyIds.has(row.id)) : rows;
+  return shuffle(asked).slice(0, count).map((row, i) => question(type, row, rows, i));
+}
+
+const CHECK_TYPES = { vocabulary: 'vocab-meaning', kanji: 'kanji-meaning', grammar: 'grammar-meaning' } as const;
+
+/** A mixed meaning check on exactly these items; ids the pools don't know are skipped. */
+export function generateCheck(items: { kind: QuizQuestion['itemType']; id: string }[], pools: QuizPools, count = 10): QuizQuestion[] {
+  const picked = Object.entries(CHECK_TYPES).flatMap(([kind, type]) => {
+    const ids = new Set(items.filter(item => item.kind === kind).map(item => item.id));
+    const rows = ids.size ? usable(SPECS[type].rows(pools)) : [];
+    return rows.filter(row => ids.has(row.id)).map(row => ({ type, row, rows }));
   });
+  return shuffle(picked).slice(0, count).map(({ type, row, rows }, i) => {
+    // A distractor from another level gives itself away.
+    const near = row.level ? rows.filter(other => other.level === row.level) : [];
+    return question(type, row, new Set(near.map(other => other.answer)).size >= 4 ? near : rows, i);
+  });
+}
+
+function question(type: QuizType, row: Row, pool: Row[], i: number): QuizQuestion {
+  const { typed } = SPECS[type];
+  // Distinct wrong answers only: two identical options would make the question unfair.
+  const wrong = typed ? [] : [...new Set(shuffle(pool).map(other => other.answer).filter(answer => answer !== row.answer))].slice(0, 3);
+  return {
+    id: `quiz-${i}`, type, prompt: row.prompt, promptSub: row.sub, correctAnswer: row.answer,
+    options: typed ? [] : shuffle([row.answer, ...wrong]),
+    explanation: row.explanation, itemId: row.id, itemType: row.itemType,
+  };
 }
 
 /** A typed reading is right in hiragana, katakana or romaji ("gakkou" = がっこう). */

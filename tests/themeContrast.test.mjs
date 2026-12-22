@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { INKS } from '../src/config/ink.ts';
 
 const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
 const block = selector => {
@@ -33,6 +34,18 @@ for (const [name, tokens] of Object.entries(themes)) {
       assert.ok(tokens[fg] && tokens[bg], `${name} defines ${fg} and ${bg}`);
       const ratio = contrast(tokens[fg], tokens[bg]);
       assert.ok(ratio >= 4.5, `${name}: ${fg} ${tokens[fg]} on ${bg} ${tokens[bg]} is ${ratio.toFixed(2)}:1`);
+    }
+  });
+}
+
+for (const ink of INKS) for (const theme of ['light', 'dark']) {
+  test(`${ink.id} ink on ${theme}: readable as text and as a button fill`, () => {
+    const accent = ink[theme], tokens = themes[theme];
+    // The default ink is the theme itself; the others are overrides that must repeat these hex values.
+    if (ink.id === 'matsu') assert.equal(tokens['--color-accent'].toUpperCase(), accent);
+    else assert.ok(css.includes(`[data-ink="${ink.id}"].${theme} { --color-accent: ${accent}; }`), `CSS override for ${ink.id}`);
+    for (const [fg, bg] of [[accent, tokens['--color-bg']], [accent, tokens['--color-surface']], [tokens['--color-text-inverse'], accent]]) {
+      assert.ok(contrast(fg, bg) >= 4.5, `${fg} on ${bg} is ${contrast(fg, bg).toFixed(2)}:1`);
     }
   });
 }

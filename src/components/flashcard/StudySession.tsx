@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp, useLearningStorage } from "@/hooks/useApp";
 import { projectedReview, type QueuedReview } from '@/lib/reviewOutbox';
 import { useReviewTiming } from '@/hooks/useReviewTiming';
@@ -76,6 +76,11 @@ export function StudySession({
   initialIndex = 0,
   onPositionChange,
   onComplete,
+  aside,
+  headerNote,
+  onCurrentChange,
+  onQueueEmpty,
+  newLimit,
 }: {
   cards: CardView[];
   deckName: string;
@@ -93,6 +98,15 @@ export function StudySession({
   initialIndex?: number;
   onPositionChange?: (cardId: string) => void;
   onComplete?: () => void;
+  /** Shown to the right of the study column on wide screens. */
+  aside?: ReactNode;
+  /** Takes the deck name's place and turns the header quiet: one progress figure, undo, furigana, the rest in the menu. */
+  headerNote?: ReactNode;
+  onCurrentChange?: (cardId: string | null) => void;
+  /** Takes over when no card is ready: all answered, or only timed learning steps are left. */
+  onQueueEmpty?: () => void;
+  /** Overrides the daily new-card limit when the caller already chose the cards. */
+  newLimit?: number;
 }) {
   const { settings, updateSettings, srsCards, updateSRSCard, learningSync, reviewOutbox } = useApp();
   const { user } = useAuth();
@@ -123,7 +137,7 @@ export function StudySession({
       progressByKey.set(card.id, legacyToFsrsProgress(projected));
     }
     const now = new Date();
-    return createReviewQueue({ cards, keyFor: card => card.id, progressByKey, now, dailyNewLimit: settings.srsDailyNewLimit, introducedToday: introducedTodayKeys(progressByKey, now) });
+    return createReviewQueue({ cards, keyFor: card => card.id, progressByKey, now, dailyNewLimit: newLimit ?? settings.srsDailyNewLimit, introducedToday: introducedTodayKeys(progressByKey, now) });
   });
   const [shuffled, setShuffled] = useState(false);
   const [index, setIndex] = useState(() => Math.max(0, Math.min(cards.length - 1, initialIndex)));
@@ -153,6 +167,10 @@ export function StudySession({
   const scheduled = mode === 'anki' ? nextReadyCard(reviewQueue) : null;
   const current = mode === 'anki' ? scheduled?.card : sessionCards[index];
   const personalNote = useStudyNote(current);
+  const currentId = current?.id ?? null;
+  useEffect(() => onCurrentChange?.(currentId), [currentId]);
+  const handOver = mode === 'anki' && Boolean(onQueueEmpty) && !current;
+  useEffect(() => { if (handOver) onQueueEmpty!(); }, [handOver]);
   const currentCardKey = current ? `${current.type}:${current.id}` : null;
   const flipped = currentCardKey !== null && revealedCardKey === currentCardKey;
   const studySeconds = useStudySeconds(Boolean(current) && !done && !customizing && !personalNote.open);
@@ -533,12 +551,13 @@ export function StudySession({
     <button className="study-button" onClick={() => studyMore(moreNew)}>Tất cả ({moreNew})</button>
   </div>;
   const futureDue = mode === 'anki' ? nearestFutureDue(reviewQueue) : null;
+  if (handOver) return null;
   if (!done && mode === 'anki' && !current && futureDue) {
     const seconds = Math.max(0, Math.ceil((Date.parse(futureDue) - clock) / 1000));
     return <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-[var(--color-bg)] p-6 text-center">
       <StudyClock seconds={studySeconds}/>
       {undoButton}{undoStatus}
-      <p className="study-eyebrow">THẺ QUÊN SẼ QUAY LẠI</p>
+      <p className="study-copy">Thẻ quên sẽ quay lại</p>
       <h2 className="text-3xl font-semibold">Tiếp tục sau {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</h2>
       <p className="study-copy max-w-xl">Bạn đã xem hết các thẻ đang sẵn sàng. Có thể chờ để học lại đúng lịch, học thêm thẻ mới, hoặc kết thúc và quay lại sau.</p>
       <div className="flex flex-wrap justify-center gap-3">
@@ -582,6 +601,7 @@ export function StudySession({
       data-reduced-motion={reduceMotion || undefined}
       data-fullscreen={fullscreen || undefined}
       data-list-open={listOpen || undefined}
+      data-aside={aside ? true : undefined}
       data-chrome={chromeIdle && !customizing && !personalNote.open ? (fullscreen ? 'hidden' : 'dim') : undefined}
       aria-label="Phiên học thẻ"
     >
@@ -591,28 +611,34 @@ export function StudySession({
             <X size={17} /><span>Kết thúc phiên</span>
           </button>
           <div className="study-session-heading">
-            <p className="study-session-deck">{deckName}</p>
+            {headerNote ?? <p className="study-session-deck">{deckName}</p>}
             {/* A review session has no fixed length, so it counts what is left instead of a total. */}
-            {mode === 'anki'
+            {headerNote ? <p className="study-session-count" aria-label={`Đã học ${summary.reviewed} trên ${summary.total} thẻ`}><strong>{summary.reviewed} / {summary.total}</strong></p>
+              : mode === 'anki'
               ? <p className="study-session-count"><strong>{summary.fresh}</strong> mới · <strong>{summary.due}</strong> đến hạn · <strong>{summary.reviewed}</strong> đã ôn</p>
               : <p className="study-session-count"><strong>{index + 1}<span> / {sessionCards.length}</span></strong> thẻ</p>}
           </div>
           <div className="study-session-tools">
-            <StudyClock seconds={studySeconds}/>
+            {!headerNote && <StudyClock seconds={studySeconds}/>}
             {undoButton}
-            <NoteButton note={personalNote} compact/>
+            {!headerNote && <NoteButton note={personalNote} compact/>}
             {/* One switch for both faces, saved to settings so it stays the same next session. */}
             <button className="study-session-tool" aria-pressed={furiganaOn} onClick={() => updateSettings({ showFuriganaFront: !furiganaOn, showFuriganaBack: !furiganaOn })}
               title={furiganaOn ? 'Tắt furigana' : 'Bật furigana'} aria-label="Furigana"><span lang="ja" className="font-jp text-base" style={furiganaOn ? undefined : { textDecoration: 'line-through' }}>ふ</span></button>
-            <button className="study-session-tool" popoverTarget="study-help" title="Cách dùng và phím tắt" aria-label="Cách dùng và phím tắt"><HelpCircle size={18}/></button>
+            {!headerNote && <button className="study-session-tool" popoverTarget="study-help" title="Cách dùng và phím tắt" aria-label="Cách dùng và phím tắt"><HelpCircle size={18}/></button>}
             {canEditDeck && <button className="study-session-tool" title="Danh sách thẻ · thêm và sửa (L)" aria-label="Danh sách thẻ" aria-pressed={listOpen} onClick={() => setListOpen(open => !open)}><NavDecks size={18}/><span className="study-session-tool-label">Danh sách</span></button>}
             {/* iPhone Safari cannot put a page in fullscreen, so the button only shows where it works. */}
-            {document.fullscreenEnabled && <button className="study-session-tool" onClick={() => void toggleFullscreen()} aria-pressed={fullscreen}
+            {!headerNote && document.fullscreenEnabled && <button className="study-session-tool" onClick={() => void toggleFullscreen()} aria-pressed={fullscreen}
               title={fullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'} aria-label="Toàn màn hình">
               {fullscreen ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}
             </button>}
             {/* Settings-like actions used once a session at most live behind one menu, so the bar keeps only what is used card by card. */}
             <OverflowMenu label="Thêm tùy chọn" horizontal triggerClassName="study-session-tool" actions={[
+              ...(headerNote ? [
+                ...(personalNote.key ? [{ id: 'note', label: 'Ghi chú riêng', onSelect: () => personalNote.setOpen(true) }] : []),
+                { id: 'help', label: 'Cách dùng và phím tắt', onSelect: () => document.getElementById('study-help')?.showPopover() },
+                ...(document.fullscreenEnabled ? [{ id: 'fullscreen', label: fullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình', onSelect: () => void toggleFullscreen() }] : []),
+              ] : []),
               { id: 'style', label: 'Giao diện thẻ', disabled: blocked, onSelect: () => { setError(""); setCustomizing(true); } },
               ...(mode === 'flashcards' ? [{ id: 'shuffle', label: shuffled ? 'Bỏ xáo trộn' : 'Xáo trộn thẻ', onSelect: toggleShuffle }] : []),
             ]}/>
@@ -791,7 +817,11 @@ export function StudySession({
                 <span className="study-session-interval">{intervals?.[rating]}</span>
               </button>
             ))
-          ) : null
+          ) : (
+            <button type="button" className="study-button study-button-primary study-session-reveal" disabled={blocked} onClick={() => setRevealedCardKey(currentCardKey)}>
+              Hiện đáp án <kbd>Space</kbd>
+            </button>
+          )
         ) : (
           <>
             <label className="study-free-position">
@@ -822,6 +852,7 @@ export function StudySession({
         )}
       </div>
       </div>
+      {aside && <aside className="study-session-aside">{aside}</aside>}
     </section>
   );
 }

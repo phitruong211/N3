@@ -1,34 +1,14 @@
 import type { PageId } from '../types/index.ts';
+import { MODULES } from '../modules/registry.ts';
 
-export const PAGE_PATHS: Record<PageId, string> = {
-  dashboard: '/today',
-  library: '/library',
-  kana: '/library/kana',
-  vocabulary: '/library/vocabulary',
-  grammar: '/library/grammar',
-  kanji: '/library/kanji',
-  listening: '/library/listening',
-  exam: '/library/exam',
-  flashcards: '/decks',
-  anki: '/review',
-  srs: '/review',
-  quiz: '/quiz',
-  lessons: '/lessons',
-  progress: '/progress',
-  bookmarks: '/saved',
-  settings: '/settings',
-  search: '/today',
-};
+export const PAGE_PATHS = Object.fromEntries(MODULES.map(module => [module.id, module.path])) as Record<PageId, string>;
 
 export function pathForPage(page: PageId): string {
   return PAGE_PATHS[page] ?? '/today';
 }
 
 export function pageForLocation(pathname: string, _search = ''): PageId | null {
-  if (pathname === '/decks') return 'flashcards';
-  if (pathname === '/review') return 'srs';
-  const entry = Object.entries(PAGE_PATHS).find(([, path]) => path.split('?')[0] === pathname);
-  return (entry?.[0] as PageId | undefined) ?? null;
+  return MODULES.find(module => !module.alias && module.path === pathname)?.id ?? null;
 }
 
 export function resolveInitialPath(pathname: string, storedPage: string | null): string {

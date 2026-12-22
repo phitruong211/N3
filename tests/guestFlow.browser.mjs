@@ -83,6 +83,8 @@ await context.route("**/api/v1/**", async (route) => {
     return reply(learning[owner]);
   }
   if (path === "/users/me/settings") return reply(settings);
+  if (path === "/fonts" && method === "GET") return reply({ fonts: [], limits: { maxFonts: 10, maxFileBytes: 10_000_000, maxTotalBytes: 100_000_000, usedBytes: 0 } });
+  if (path === "/deck-groups" && method === "GET") return reply([]);
   if (path === "/decks" && method === "GET")
     return reply({
       content: decks[owner].map((item) => item.deck),
@@ -91,16 +93,15 @@ await context.route("**/api/v1/**", async (route) => {
       number: 0,
       size: 20,
     });
-  if (path === "/decks/reorder" && method === "PUT") {
-    const ids = request.postDataJSON().deckIds;
-    assert.deepEqual(new Set(ids), new Set(decks[owner].map((item) => item.deck.id)));
-    decks[owner].sort(
-      (left, right) => ids.indexOf(left.deck.id) - ids.indexOf(right.deck.id),
-    );
-    decks[owner].forEach((item, position) => {
-      item.deck.position = position;
-    });
-    return reply(decks[owner].map((item) => item.deck));
+  if (/^\/decks\/[^/]+\/group$/.test(path) && method === "PUT") {
+    const { groupId, beforeId } = request.postDataJSON();
+    assert.equal(groupId, null);
+    const [moved] = decks[owner].splice(decks[owner].findIndex((item) => item.deck.id === path.split("/")[2]), 1);
+    assert.ok(moved, "moved deck belongs to the caller");
+    const at = decks[owner].findIndex((item) => item.deck.id === beforeId);
+    decks[owner].splice(at < 0 ? decks[owner].length : at, 0, moved);
+    decks[owner].forEach((item, position) => { item.deck.position = position; });
+    return route.fulfill({ status: 204 });
   }
   if (path === "/decks/import" && method === "POST") {
     if (failCreate)
@@ -152,24 +153,38 @@ await context.route("https://raw.githubusercontent.com/**", (route) =>
 );
 const button = (name) => page.getByRole("button", { name, exact: true });
 const nav = async (name) => {
-  const library = ["Từ vựng", "Ngữ pháp", "Kanji", "Luyện nghe"];
-  if (library.includes(name)) {
-    await page.getByRole("navigation", { name: "Các trang học" }).getByRole("button", { name: "Thư viện", exact: true }).click();
-    await page.getByRole("navigation", { name: "Nội dung thư viện" }).getByRole("link", { name, exact: true }).click();
+  const rail = page.getByRole("navigation", { name: "Các trang học" });
+  if (["Từ vựng", "Ngữ pháp", "Kanji", "Luyện nghe"].includes(name)) {
+    await rail.getByRole("button", { name: "Thư viện", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: new RegExp(`^${name}`) }).click();
     return;
   }
-  const target = name === "Thẻ học" ? "Bộ thẻ" : name === "Anki" ? "Ôn ngắt quãng" : name;
-  if (target === "Tiến độ") {
-    // Progress left the menu; the Today page links to it.
-    await page.getByRole("navigation", { name: "Các trang học" }).getByRole("button", { name: "Hôm nay", exact: true }).click();
-    await page.getByRole("button", { name: "Xem tiến độ" }).click();
-    return;
-  }
-  if (target === "Cài đặt") {
-    await page.getByRole("button", { name: "Cài đặt", exact: true }).click();
-    return;
-  }
-  await page.getByRole("navigation", { name: "Các trang học" }).getByRole("button", { name: target, exact: true }).click();
+  if (name === "Cài đặt") return button(name).click();
+  await rail.getByRole("button", { name: name === "Thẻ học" ? "Bộ thẻ" : name, exact: true }).click();
+};
+// Built-in decks sit behind one level tab; each row is a button named "<kind> <level>, <n> thẻ, …".
+const openLevelDeck = async (level, kind) => {
+  await page.getByRole("tab", { name: new RegExp(`^${level}`) }).click();
+  await page.getByRole("tabpanel").getByRole("button", { name: new RegExp(`^${kind} ${level},`) }).click();
+};
+// A learner with nothing yet gets the first-run sheet instead of the greeting.
+const today = () => page.getByRole("heading", { level: 1, name: /^(Chào|Bạn bắt đầu từ đâu)/ });
+// First visit to the first card, in a context of its own so it leaves no progress behind.
+async function firstCard() {
+  const fresh = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  const p = await fresh.newPage();
+  p.on("pageerror", (error) => errors.push(error.message));
+  await p.goto(`${baseURL}/today?guest=1`);
+  await p.getByRole("heading", { name: "Bạn bắt đầu từ đâu?" }).waitFor();
+  assert.equal(await p.getByRole("radio", { name: /^N5\./ }).isChecked(), true, "N5 is preselected");
+  await p.getByRole("button", { name: "Viết trang đầu tiên" }).click();
+  await p.getByRole("region", { name: "Phiên học thẻ" }).getByRole("button", { name: "Hiện đáp án" }).first().waitFor();
+  console.log("Clicks from /today?guest=1 to the first N5 card: 1");
+  await fresh.close();
+}
+const newDeck = async () => {
+  await button("Tạo mới").click();
+  await page.getByRole("menuitem", { name: "Tạo bộ thẻ" }).click();
 };
 const stored = (key) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "null"), key);
@@ -197,9 +212,10 @@ async function signIn(email, register = false) {
     .click();
 }
 try {
+  await firstCard();
   await page.goto(baseURL);
-  await button("Học thử").click();
-  await page.getByRole("heading", { name: /Chào buổi/ }).waitFor();
+  await page.getByRole("button", { name: /^Học thử/ }).click();
+  await today().waitFor();
   assert.equal(calls.length, 0);
   assert.equal(await button("Đăng xuất").count(), 0);
   await nav("Từ vựng");
@@ -207,11 +223,11 @@ try {
   const guestBookmarks = await stored("guest:n3_bookmarks");
   assert.equal(guestBookmarks.length, 1);
   await page.reload();
-  await page.getByRole("heading", { name: "Thư viện", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Từ vựng", exact: true }).waitFor();
   await nav("Từ vựng");
   await button("Bỏ lưu từ").waitFor();
   assert.deepEqual(await stored("guest:n3_bookmarks"), guestBookmarks);
-  await button("Tìm kiếm").click();
+  await page.getByRole("button", { name: /^Tìm kiếm/ }).click();
   await page.getByLabel("Từ khóa tìm kiếm").fill("日本");
   await page
     .getByRole("listbox", { name: "Kết quả tìm kiếm" })
@@ -219,15 +235,15 @@ try {
     .first()
     .waitFor();
   await button("Đóng tìm kiếm").click();
-  await nav("Ôn ngắt quãng");
-  await page.locator("article").filter({ has: page.getByRole("heading", { name: "Từ vựng N3", exact: true }) }).getByRole("button", { name: "Ôn ngay →", exact: true }).click();
+  await nav("Ôn tập");
+  await page.getByText("Tất cả bộ theo trình độ", { exact: true }).click();
+  await openLevelDeck("N3", "Từ vựng");
   for (let i = 0; i < 20; i++) {
     await page.locator("button").filter({ hasText: /^Hiện đáp án/ }).click();
     await page.getByRole("button", { name: /3 · Tốt/ }).click();
   }
-  await page
-    .getByRole("heading", { name: "Đã hoàn thành", exact: true })
-    .waitFor();
+  // All 20 are on a 10-minute learning step, so the session waits for them rather than ending.
+  await page.getByRole("heading", { name: /^Tiếp tục sau/ }).waitFor();
   assert.equal(
     (await stored("guest:srs_cards_vocab_v1")).filter(
       (card) =>
@@ -238,7 +254,8 @@ try {
     20,
   );
   assert.equal((await stored("guest:n3_study_days"))[0].cardsReviewed, 20);
-  await button("Về danh sách bộ thẻ").click();
+  await button("Kết thúc phiên").click();
+  await page.getByRole("heading", { name: "Ôn tập", level: 1 }).waitFor();
   for (const name of ["Trắc nghiệm", "Luyện nghe", "Tiến độ", "Cài đặt"]) {
     await nav(name);
     await page.getByRole("heading", { name, exact: true }).first().waitFor();
@@ -251,7 +268,7 @@ try {
     "Guest learning/settings must never call account API",
   );
   await nav("Thẻ học");
-  await page.locator("article").filter({ has: page.getByRole("heading", { name: "Từ vựng N3", exact: true }) }).getByRole("button", { name: "Chọn bài →", exact: true }).click();
+  await openLevelDeck("N3", "Từ vựng");
   await page.getByRole("dialog").getByRole("button", { name: "Bắt đầu học", exact: true }).waitFor();
   await page.keyboard.press("Escape");
   await page
@@ -315,11 +332,12 @@ try {
   assert.equal(createCount(), 0);
   // Signing in from Settings also preserves an in-progress preview.
   await nav("Cài đặt");
+  await page.getByRole("tab", { name: "Tài khoản" }).click();
   await button("Đăng nhập / Đăng ký").click();
   failLogin = false;
   await signIn("a@example.com");
   await page.getByRole("dialog").waitFor({ state: "detached" });
-  await page.getByRole("heading", { name: /Chào buổi/ }).waitFor();
+  await today().waitFor();
   await nav("Thẻ học");
   await page.getByLabel("Tên bộ thẻ").waitFor();
   assert.equal(await page.getByLabel("Tên bộ thẻ").inputValue(), "Guest draft");
@@ -341,7 +359,7 @@ try {
     .getByText("Đã tạo “Guest draft” với 2 thẻ.", { exact: true })
     .waitFor();
   assert.equal(decks.A.length, 1);
-  await button("Tạo bộ mới").click();
+  await newDeck();
   await page.getByLabel("Tên bộ thẻ").fill("Ngữ pháp cá nhân");
   await page.getByRole("button", { name: /^Tạo thủ công/ }).click();
   await page.getByLabel("Mặt trước *").fill("〜ながら");
@@ -362,21 +380,20 @@ try {
     "Ngữ pháp cá nhân",
   ]);
   const grammarDeck = personalCards.filter({ hasText: "Ngữ pháp cá nhân" });
-  await grammarDeck.locator("summary").click();
-  assert.deepEqual(
-    await grammarDeck.locator("details button").allTextContents(),
-    ["Quản lý", "Tùy chỉnh"],
-  );
-  await grammarDeck.locator("summary").click();
-  const dragHandle = page.getByRole("button", {
-    name: "Kéo để sắp xếp bộ Guest draft",
-  });
-  const dropTarget = grammarDeck;
-  const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
-  await dragHandle.dispatchEvent("dragstart", { dataTransfer });
-  await dropTarget.dispatchEvent("dragover", { dataTransfer });
-  await dropTarget.dispatchEvent("drop", { dataTransfer });
-  await page.getByText("Đã lưu thứ tự bộ thẻ.", { exact: true }).waitFor();
+  await button("Thao tác với bộ Ngữ pháp cá nhân").click();
+  assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Quản lý thẻ", "Chuyển đến nhóm…", "Xuất bộ thẻ", "Thiết kế thẻ"]);
+  await page.keyboard.press("Escape");
+  // Drag the second deck into the slot before the first.
+  const from = await grammarDeck.getByRole("heading").boundingBox();
+  await page.mouse.move(from.x + 5, from.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 40, { steps: 5 });
+  const slot = page.locator('[data-deck-drop="before:A-1"]');
+  await slot.waitFor();
+  const to = await slot.boundingBox();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.getByText("Đã cập nhật vị trí bộ thẻ.", { exact: true }).waitFor();
   assert.deepEqual(await personalNames(), [
     "Ngữ pháp cá nhân",
     "Guest draft",
@@ -392,19 +409,19 @@ try {
   await button("Lưu từ").click();
   assert.equal((await stored("user:A:n3_bookmarks")).length, 1);
   await button("Đăng xuất").click();
-  await button("Học thử").click();
-  await page.getByRole("heading", { name: /Chào buổi/ }).waitFor();
+  await page.getByRole("button", { name: /^Học thử/ }).click();
+  await today().waitFor();
   assert.deepEqual(await stored("guest:n3_bookmarks"), guestBookmarks);
   await nav("Thẻ học");
   assert.equal(await page.getByText("Guest draft", { exact: true }).count(), 0);
-  await button("Tạo bộ mới").click();
+  await newDeck();
   await page.getByLabel("Tên bộ thẻ").fill("B manual");
   await page.getByRole("button", { name: /^Tạo thủ công/ }).click();
   await page.getByLabel("Mặt trước *").fill("一歩");
   await page.getByLabel("Mặt sau *").fill("một bước");
   await button("Tạo bộ với 1 thẻ").click();
   await signIn("b@example.com", true);
-  await page.getByRole("heading", { name: /Chào buổi/ }).waitFor();
+  await today().waitFor();
   await nav("Thẻ học");
   await page.getByLabel("Tên bộ thẻ").waitFor();
   assert.equal(
@@ -423,13 +440,13 @@ try {
   await other.goto(baseURL);
   await other.getByRole("button", { name: "Đăng xuất", exact: true }).click();
   await page
-    .getByRole("button", { name: "Học thử", exact: true })
+    .getByRole("button", { name: /^Học thử/ })
     .waitFor();
   assert.equal(await button("Đăng xuất").count(), 0);
   await other.close();
   // Mobile preview/auth: no horizontal overflow and the form remains usable.
   await page.setViewportSize({ width: 375, height: 812 });
-  await button("Học thử").click();
+  await page.getByRole("button", { name: /^Học thử/ }).click();
   await page.getByRole("navigation", { name: "Điều hướng điện thoại" }).getByRole("button", { name: "Bộ thẻ", exact: true }).click();
   await page
     .getByLabel("Chọn file nhập bộ thẻ")

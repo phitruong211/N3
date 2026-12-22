@@ -2,7 +2,8 @@ import { NavSettings, LogIn, LogOut, PanelLeftClose, PanelLeftOpen, Search } fro
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
 import { BrandMark } from '@/components/ui/BrandMark';
-import { isNavigationItemActive, PRIMARY_NAV_ITEMS, type NavigationItem } from './navigationItems';
+import { isNavigationItemActive, NAV_GROUPS, PRIMARY_NAV_ITEMS, type NavigationItem } from './navigationItems';
+import { site } from '@/config/site';
 
 export function Sidebar() {
   const { currentPage, setCurrentPage, setSearchOpen, sidebarCollapsed, setSidebarCollapsed } = useApp();
@@ -13,7 +14,7 @@ export function Sidebar() {
   const renderItem = (item: NavigationItem) => {
     const active = isNavigationItemActive(item, currentPage);
     return <button key={item.page} onClick={() => setCurrentPage(item.page)} title={sidebarCollapsed ? item.label : undefined} aria-current={active ? 'page' : undefined}
-      className={`relative flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left text-sm transition-[color,background,padding] duration-[var(--dur-base)] ease-[var(--ease-out)] ${active ? 'bg-[color-mix(in_srgb,var(--color-gold)_10%,transparent)] font-semibold text-[var(--color-text)] shadow-[inset_2px_0_0_var(--color-gold)]' : 'font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'} ${sidebarCollapsed ? 'justify-center' : ''}`}>
+      className={`relative flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left text-sm transition-[color,background,padding] duration-[var(--dur-base)] ease-[var(--ease-out)] ${active ? 'bg-[var(--color-accent-subtle)] font-semibold text-[var(--color-accent-text)]' : 'font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'} ${sidebarCollapsed ? 'justify-center' : ''}`}>
       <item.icon size={22} strokeWidth={1.6} className="shrink-0"/><span className={sidebarCollapsed ? 'sr-only' : ''}>{item.label}</span>
     </button>;
   };
@@ -21,9 +22,9 @@ export function Sidebar() {
   return (
     <aside className={`sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-[width] duration-200 lg:flex ${sidebarCollapsed ? 'w-[4.75rem]' : 'w-60'}`} aria-label="Điều hướng chính">
       <div className={`flex items-center gap-2 px-3 py-4 ${sidebarCollapsed ? 'flex-col' : 'justify-between'}`}>
-        <button onClick={() => setCurrentPage('dashboard')} className="flex min-w-0 items-center gap-2.5 text-left" aria-label="SỔ NHẬT, về trang Hôm nay">
+        <button onClick={() => setCurrentPage('dashboard')} className="flex min-w-0 flex-1 items-center gap-2.5 text-left" aria-label={`${site.name}, về trang Hôm nay`}>
           <BrandMark size={44} className="shrink-0"/>
-          {!sidebarCollapsed && <span className="whitespace-nowrap font-[family-name:var(--font-display)] text-lg font-medium tracking-[.14em]">SỔ NHẬT</span>}
+          {!sidebarCollapsed && <span className="line-clamp-2 min-w-0 break-words font-[family-name:var(--font-display)] text-base font-semibold leading-tight">{site.name}</span>}
         </button>
         <button onClick={() => setSidebarCollapsed(!sidebarCollapsed)} className="study-button !min-h-11 !w-11 shrink-0 !p-0" aria-label={sidebarCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
           {sidebarCollapsed ? <PanelLeftOpen size={17}/> : <PanelLeftClose size={17}/>} 
@@ -35,7 +36,14 @@ export function Sidebar() {
       </button>
 
       <nav className="flex-1 overflow-y-auto px-3 py-5" aria-label="Các trang học">
-        <div className="space-y-1">{PRIMARY_NAV_ITEMS.map(renderItem)}</div>
+        {NAV_GROUPS.map(group => {
+          const items = PRIMARY_NAV_ITEMS.filter(item => item.group === group.id);
+          if (!items.length) return null;
+          return <div key={group.id} role={group.heading ? 'group' : undefined} aria-label={group.heading} className="space-y-1 [&+&]:mt-4">
+            {group.heading && !sidebarCollapsed && <p aria-hidden="true" className="study-eyebrow px-3">{group.heading}</p>}
+            {items.map(renderItem)}
+          </div>;
+        })}
       </nav>
 
       <div className="space-y-1 border-t border-[var(--color-border)] p-3">

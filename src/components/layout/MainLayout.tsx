@@ -7,7 +7,9 @@ const SearchModal = lazy(() => import('@/components/search/SearchModal').then(mo
 import { useApp } from '@/hooks/useApp';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { applyPageMeta, PAGE_TITLES } from '@/lib/seo';
-import type { PageId } from '@/types';
+import { shortcutPages } from '@/modules/registry';
+
+const SHORTCUTS = shortcutPages();
 
 export function MainLayout({ children }: { children: ReactNode }) {
   const { setCurrentPage, setSearchOpen, searchOpen, currentPage } = useApp();
@@ -26,8 +28,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
         return;
       }
       if (!isSequence) return;
-      const pageMap: Record<string, PageId> = { d: 'dashboard', v: 'vocabulary', f: 'flashcards', s: 'srs', q: 'quiz', p: 'progress', b: 'bookmarks', l: 'lessons' };
-      const page = pageMap[event.key.toLowerCase()];
+      const page = SHORTCUTS[event.key.toLowerCase()];
       if (page) { event.preventDefault(); setCurrentPage(page); lastKeyRef.current = { key: '', time: 0 }; }
     };
     window.addEventListener('keydown', handler);
@@ -48,7 +49,7 @@ export function MainLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <a className="skip-link" href="#main-content">Bỏ qua đến nội dung</a>
-      <div className="mx-auto w-full max-w-full px-safe py-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 xl:px-14">{children}</div>
+      <div className="mx-auto w-full max-w-full px-safe pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 xl:px-14">{children}</div>
     </main>
     <BottomNav/>
     {searchMounted && <Suspense fallback={null}><SearchModal/></Suspense>}

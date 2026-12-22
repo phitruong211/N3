@@ -1,9 +1,9 @@
 /* Shared by the first HTML paint and React loading states. No font or JS dependency. */
 body { margin: 0; }
 .nhat-loading {
-  --loading-ink: var(--color-text, #233c35);
-  --loading-muted: var(--color-text-secondary, #606760);
-  --loading-paper: var(--color-bg, #f7f6f2);
+  --loading-ink: var(--color-text, #14201b);
+  --loading-muted: var(--color-text-secondary, #44524b);
+  --loading-paper: var(--color-bg, #f1f4f0);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -28,8 +28,8 @@ body { margin: 0; }
 .reduced-motion .nhat-loading *, .reduced-motion .nhat-loading *::before, .reduced-motion .nhat-loading *::after { animation: none !important; }
 
 /* Editorial pass: one quiet mark, then the words. */
-.nhat-loading { --loading-gold: var(--color-gold, #9A7B3C); --loading-sun: var(--color-seal, #B23A2B); font-family: 'Be Vietnam Pro', system-ui, sans-serif; }
-.nhat-loading-brand { font-family: 'Newsreader', 'SN Serif JP', 'Hiragino Mincho ProN', serif; font-size: 24px; font-weight: 400; letter-spacing: .28em; }
+.nhat-loading { --loading-gold: var(--color-gold, #2F7A5A); --loading-sun: var(--color-seal, #C2402B); font-family: 'Be Vietnam Pro', system-ui, sans-serif; }
+.nhat-loading-brand { font-size: 22px; font-weight: 600; letter-spacing: .2em; }
 
 /* The loader: the SỔ NHẬT mark drawing itself and letting go. The notebook opens, the sun rises out of it, a dry-brush
    ensō sweeps around, the ribbon drops like a stamp, ink motes lift off the pages; then the brush lifts the ring away and

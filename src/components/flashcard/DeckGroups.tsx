@@ -427,7 +427,7 @@ export function DeckGroups({ rootDecks, reload, mode, busy, reducedMotion = fals
         </div>}
         {reviewable || isOpen
           ? <div className="widget-primary-action"><button type="button" className={`widget-pill widget-open-button ${reviewable ? 'is-primary' : ''}`} disabled={busy || saving}
-            onClick={() => reviewable ? onReviewGroup!(group) : toggle(group.id)}>{reviewable ? `Ôn ${due} thẻ →` : 'Thu gọn'}</button></div>
+            onClick={() => reviewable ? onReviewGroup!(group) : toggle(group.id)}>{reviewable ? `Ôn ${due} thẻ` : 'Thu gọn'}</button></div>
           : <ChevronRight className="widget-chevron" size={18} aria-hidden="true"/>}
       </div>}
       {previewing && <div className="widget-preview">

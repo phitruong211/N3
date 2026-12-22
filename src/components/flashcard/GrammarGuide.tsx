@@ -42,7 +42,7 @@ export function GrammarGuide({ level, lesson, onLesson, onStudy, onExit }: {
 
   return <div className="study-page" ref={top} style={{ scrollMarginTop: 72 }}>
     <PageHeading title={`Hướng dẫn ngữ pháp ${level}`} subtitle={`${guide.lessons.length} bài · ${total} mẫu và cặp dễ nhầm`}
-      action={<button type="button" className="study-button" onClick={onExit}>← N4–N3</button>}/>
+      action={<button type="button" className="study-button" onClick={onExit}>N4–N3</button>}/>
     <div className="guide-layout">
       <nav aria-label="Bài học" className="guide-nav">
         {guide.lessons.map((item, index) => <button key={item.title} type="button" aria-current={index === lesson ? 'page' : undefined} onClick={() => go(index)}>
@@ -65,10 +65,10 @@ export function GrammarGuide({ level, lesson, onLesson, onStudy, onExit }: {
           <LessonBody lesson={item} compact={all}/>
         </section>)}
         {!all && <footer className="guide-actions guide-foot">
-          {lesson > 0 ? <button type="button" className="study-button" onClick={() => go(lesson - 1)}>← {lessonLabel(guide.lessons[lesson - 1].title)}</button> : <span/>}
+          {lesson > 0 ? <button type="button" className="study-button" onClick={() => go(lesson - 1)}>{lessonLabel(guide.lessons[lesson - 1].title)}</button> : <span/>}
           {study}
           <button type="button" className="study-button" onClick={() => go(lesson + 1 < guide.lessons.length ? lesson + 1 : REVIEW_ALL)}>
-            {lesson + 1 < guide.lessons.length ? lessonLabel(guide.lessons[lesson + 1].title) : 'Tổng ôn'} →
+            {lesson + 1 < guide.lessons.length ? lessonLabel(guide.lessons[lesson + 1].title) : 'Tổng ôn'}
           </button>
         </footer>}
       </article>

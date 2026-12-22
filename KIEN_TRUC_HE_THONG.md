@@ -76,6 +76,8 @@ flowchart TD
 
 **Nguyên tắc phân lớp:** UI gọi hooks hoặc hàm nghiệp vụ FE; API client chuyển dữ liệu qua REST; controller BE nhận request và lấy user từ security context; service xử lý quyền sở hữu, transaction và nghiệp vụ; repository/EntityManager truy cập DB. Một số module nhỏ dùng EntityManager trực tiếp; `UserSettingsController` cũng chứa nghiệp vụ cập nhật settings, nên BE chưa tách lớp service đồng đều ở tất cả module.
 
+**Bảng module và cấu hình thương hiệu (12/2026):** `src/modules/registry.ts` là nơi duy nhất khai báo mỗi trang (đường dẫn, tên, nhóm menu, phím tắt, dữ liệu cần tải, SEO); router, menu, phím tắt và tiêu đề tab đều đọc từ đây. `src/config/site.ts` giữ tên, địa chỉ, module tắt, mặc định và màu mực của từng khách hàng. `index.html`, `welcome.html`, favicon và ảnh chia sẻ là tệp tĩnh, phải thay riêng.
+
 Không có microservice, message broker, Redis hoặc WebSocket trong kiến trúc ứng dụng hiện tại. Cache từ điển nằm trong bộ nhớ tiến trình BE.
 
 ### 2.1. Cây thư mục tổng thể
@@ -496,7 +498,8 @@ Khi tìm một chức năng, đọc cây theo **tính năng → controller/compo
 | `/` | `RootRedirect` đọc trang trước qua `resolveInitialPath` | Không gian học |
 | `/today` | `Dashboard` — việc học hôm nay | Guest hoặc account |
 | `/dictionary/*` | `DictionaryPage` — tìm từ, xem chi tiết | Công khai; ghi thẻ cần account |
-| `/library` | Redirect sang `/library/vocabulary` | Guest hoặc account |
+| `/session` | `SessionPage` — buổi học trong ngày: học, kiểm tra nhanh, đóng dấu | Guest hoặc account |
+| `/library` | `LibraryHome` — lộ trình học và mục luyện tập | Guest hoặc account |
 | `/library/vocabulary` | `VocabularyPage` | Guest hoặc account |
 | `/library/grammar` | `GrammarPage` | Guest hoặc account |
 | `/library/kanji` | `KanjiPage` | Guest hoặc account |
@@ -963,7 +966,8 @@ Các dòng về race/status/metric là phát hiện tĩnh hoặc rủi ro hợp 
 
 | Muốn thay đổi | Điểm bắt đầu | Phải kiểm tra thêm |
 |---|---|---|
-| Thêm page/menu | App.tsx, navigation.ts, navigationItems.ts, layout | Deep link/guest/public/layout/loading |
+| Đổi thương hiệu, tắt module | config/site.ts (màu mực: config/ink.ts) | Menu, đường dẫn module đã tắt, tên dài, sáng/tối |
+| Thêm page/menu | `PageId` trong types/index.ts, một mục trong modules/registry.ts, một dòng `PAGES` trong App.tsx | Deep link/guest/public/layout/loading |
 | Thêm field thẻ | CardView/types, ankiImport, deckApi, DeckDtos, model/migration | Renderer, mapping, share copy, dictionary và update giữ progress |
 | Đổi thuật toán/lịch ôn | fsrsProgress.ts và AnkiScheduler.java | Settings hai phía, migration legacy, parity hợp đồng, queue và idempotent review |
 | Đổi learning metric | StudyDay FE, storage/studyMetrics, LearningDtos/LearningService | Round-trip, guest merge, backup/conflict, chart/dashboard |

@@ -27,6 +27,6 @@ test('again schedules the configured same-session retry', () => {
 test('custom short steps drive previews and persisted due times', () => {
   const now = new Date('2026-10-10T00:00:00.000Z');
   const custom = { ...settings, srsAgainMinutes: 3, srsGoodMinutes: 15 };
-  assert.equal(previewBuiltInIntervals(null, now, custom).again, '3m');
+  assert.equal(previewBuiltInIntervals(null, now, custom).again, '3 phút');
   assert.equal(reviewBuiltInCard(null, 'again', now, custom, false).dueAt, '2026-10-10T00:03:00.000Z');
 });

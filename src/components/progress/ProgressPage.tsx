@@ -4,7 +4,6 @@
 
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from '@/components/ui/icons';
 import { learnStates, levelProgress, type LevelProgress } from '@/lib/learnState';
 import { KANA_PROGRESS_KEY, KANA_TOTAL, kanaLearned, type KanaProgress } from '@/components/kana/kanaProgress';
 import { useApp, useLearningStorage } from '@/hooks/useApp';
@@ -35,7 +34,7 @@ export function ProgressPage() {
       { name: 'Kanji', to: '/library/kanji', unit: 'chữ', progress: levelProgress(kanji, learnStates(srsCards, 'kanji')) },
     ];
   }, [getJSON, vocabulary, grammar, kanji, srsCards]);
-  const started = areas.some(area => area.progress.studied > 0) || studyDays.length > 0;
+  const started = studyDays.length > 0;
 
   const totalAccuracy = useMemo(() => {
     const total = srsCards.reduce((sum, card) => sum + card.reps, 0);
@@ -54,18 +53,18 @@ export function ProgressPage() {
 
       {!started && <section className="progress-start">
         <div>
-          <h2>Bạn chưa bắt đầu chặng nào</h2>
-          <p className="study-copy">Học vài chữ cái đầu tiên, tiến độ của từng phần sẽ hiện ở đây.</p>
+          <h2>Chưa có ngày học nào</h2>
+          <p className="study-copy">Học buổi đầu tiên, các con số và lịch học sẽ hiện ở đây.</p>
         </div>
-        <Link to="/library/kana" className="study-button study-button-primary">Bắt đầu với Bảng chữ cái <ArrowRight size={16}/></Link>
+        <Link to="/today" className="study-button study-button-primary">Mở trang Hôm nay</Link>
       </section>}
 
-      <section className="progress-figures rise-group" aria-label="Tổng quan">
+      {started && <section className="progress-figures rise-group" aria-label="Tổng quan">
         <Figure value={String(streak.current)} unit="ngày" label="Học liên tiếp"/>
         <Figure value={String(totalAccuracy)} unit="%" label="Độ chính xác"/>
         <Figure value={count(srsCards.length)} unit="thẻ" label="Thẻ trong lịch ôn"/>
         <Figure value={count(studyDays.length)} unit="ngày" label="Ngày đã học"/>
-      </section>
+      </section>}
 
       <section className="progress-section" aria-labelledby="areas-title">
         <h2 id="areas-title">Theo từng phần</h2>
@@ -74,7 +73,7 @@ export function ProgressPage() {
         </ul>
       </section>
 
-      <section className="progress-section" aria-labelledby="states-title">
+      {started && <><section className="progress-section" aria-labelledby="states-title">
         <h2 id="states-title">Trạng thái ôn tập</h2>
         <ul className="progress-bars">
           {states.map(([label, value, color]) => {
@@ -96,7 +95,7 @@ export function ProgressPage() {
           : <EmptyState art="bamboo" title="Chưa có nhịp học nào" detail="Học vài thẻ hôm nay, lịch học sẽ hiện ở đây, mỗi ô một ngày."/>}
       </section>
 
-      <WeakItems srsCards={srsCards} vocabulary={vocabulary}/>
+      <WeakItems srsCards={srsCards} vocabulary={vocabulary}/></>}
     </div>
   );
 }
@@ -116,7 +115,7 @@ function AreaRow({ name, to, unit, progress }: { name: string; to: string; unit:
 }
 
 function Figure({ value, unit, label }: { value: string; unit: string; label: string }) {
-  return <div className="progress-figure"><strong>{value}<small>{unit}</small></strong><span className="study-eyebrow">{label}</span></div>;
+  return <div className="progress-figure"><strong>{value}<small>{unit}</small></strong><span className="progress-label">{label}</span></div>;
 }
 
 /** Twelve weeks, one column per week (Monday to Sunday): the shape of the habit, not just a count. */

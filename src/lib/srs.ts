@@ -3,8 +3,7 @@ import {
   DEFAULT_SRS_SETTINGS,
   previewBuiltInIntervals,
   progressToSrsCard,
-  reviewBuiltInCard,
-} from './fsrsProgress.ts';
+  reviewBuiltInCard, minutesLabel } from './fsrsProgress.ts';
 
 /** Create a new unscheduled card. It receives its FSRS memory state on first rating. */
 export function createSRSCard(cardId: string, deckType: DeckType): SRSCard {
@@ -133,7 +132,7 @@ export function formatCardInterval(card: SRSCard | null): string {
   if (!card || card.state === 'new') return 'Chưa học';
   if (card.state === 'learning' || card.state === 'relearning') {
     const min = card.intervalMinutes || DEFAULT_SRS_SETTINGS.srsAgainMinutes;
-    return min < 60 ? `${min}m` : `${Math.round(min / 60)}h`;
+    return minutesLabel(min);
   }
   
   const interval = card.intervalDays || 1;
@@ -151,10 +150,10 @@ export function formatTimeUntilDue(card: SRSCard | null, now = new Date()): stri
   if (!Number.isFinite(remainingMs) || remainingMs <= 0) return 'Đến hạn';
 
   const remainingMinutes = Math.ceil(remainingMs / 60_000);
-  if (remainingMinutes < 60) return `${remainingMinutes}m`;
+  if (remainingMinutes < 60) return minutesLabel(remainingMinutes);
 
   const remainingHours = Math.ceil(remainingMs / 3_600_000);
-  if (remainingHours < 24) return `${remainingHours}h`;
+  if (remainingHours < 24) return `${remainingHours} giờ`;
 
   const remainingDays = Math.ceil(remainingMs / 86_400_000);
   if (remainingDays < 30) return `${remainingDays} ngày`;

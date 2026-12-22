@@ -7,12 +7,12 @@ export function PageHeading({ title, subtitle, action }: {
   action?: ReactNode;
 }) {
   return (
-    <header className="relative flex flex-col gap-4 border-b border-[var(--color-border-strong)] pb-6 after:absolute after:-bottom-px after:left-0 after:h-0.5 after:w-14 after:bg-[var(--color-gold)] sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0 space-y-2">
+    <header className="flex flex-col items-start gap-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1 className="study-title">{title}</h1>
         {subtitle && <p className="study-subtitle">{subtitle}</p>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="max-w-full shrink-0">{action}</div>}
     </header>
   );
 }

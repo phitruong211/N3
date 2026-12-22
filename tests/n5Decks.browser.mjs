@@ -1,5 +1,6 @@
 // Run against the local Vite app. Uses a fresh Guest browser context.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const browser = await chromium.launch({
@@ -11,18 +12,34 @@ const page = await context.newPage();
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 const baseURL = process.env.N5_TEST_URL || 'http://127.0.0.1:5173';
-const decks = [['Từ vựng N5', '601'], ['Kanji N5', '314'], ['Ngữ pháp N5', '107']];
+const cardsOf = file => JSON.parse(readFileSync(new URL(`../public/data/${file}.json`, import.meta.url)));
+const size = file => cardsOf(file).length.toLocaleString('vi-VN');
+// A later level leaves out the words an earlier one already teaches.
+const word = card => `${card.front}|${(card.reading || '').replace(/\s*\[.*$/, '')}`;
+const inN5 = new Set(cardsOf('vocabN5').map(word));
+const newN4Words = cardsOf('vocabN4').filter(card => !inN5.has(word(card))).length;
+const decks = [['Từ vựng N5', size('vocabN5')], ['Kanji N5', size('kanjiN5')], ['Ngữ pháp N5', size('grammarN5')]];
 const tab = level => page.getByRole('tab', { name: new RegExp(`^${level}`) });
-const levelReady = async level => { await tab(level).waitFor(); await tab(level).click(); await page.getByRole('button', { name: new RegExp(`^Từ vựng ${level},`) }).waitFor(); };
+// The review page leads with today's decks; the full level list is folded under a summary.
+const levelReady = async level => {
+  const more = page.getByText('Tất cả bộ theo trình độ', { exact: true });
+  if (new URL(page.url()).pathname === '/review') {
+    await more.waitFor();
+    if (!await more.evaluate(el => el.closest('details').open)) await more.click();
+  }
+  await tab(level).waitFor(); await tab(level).click(); await page.getByRole('button', { name: new RegExp(`^Từ vựng ${level},`) }).waitFor();
+};
 
 try {
   await page.goto(baseURL);
-  await page.getByRole('button', { name: 'Học thử', exact: true }).click();
+  await page.getByRole('button', { name: /^Học thử/ }).click();
   for (const route of ['/decks', '/review']) {
     await page.goto(`${baseURL}${route}`);
     await levelReady('N5');
     for (const [name, count] of decks) {
       await page.getByRole('button', { name: new RegExp(`^${name}, ${count} thẻ`) }).click();
+      // Free study asks which lesson first; keep "all lessons".
+      if (route === '/decks') await page.getByRole('dialog').getByRole('button', { name: 'Bắt đầu học', exact: true }).click();
       const session = page.getByRole('region', { name: 'Phiên học thẻ' });
       await session.waitFor();
       await session.getByRole('button', { name: 'Hiện đáp án', exact: true }).first().click();
@@ -40,7 +57,7 @@ try {
     }
   }
   await page.reload();
-  await tab('N5').waitFor();
+  await levelReady('N5');
   const progress = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('guest:srs_cards_'))
     .flatMap(key => JSON.parse(localStorage.getItem(key))));
   assert.equal(progress.filter(card => /^(vocab|kanji|grammar)N5-/.test(card.cardId)).length, 3);
@@ -56,7 +73,7 @@ try {
   await page.goto(`${baseURL}/decks`);
   await levelReady('N5');
   await tab('N4').click();
-  await page.getByRole('button', { name: /^Từ vựng N4, 603 thẻ/ }).waitFor();
+  await page.getByRole('button', { name: new RegExp(`^Từ vựng N4, ${newN4Words} thẻ`) }).waitFor();
   assert.equal(await page.getByRole('button', { name: /^Từ vựng N5,/ }).count(), 0);
   assert.equal(await tab('N4').getAttribute('aria-selected'), 'true');
   await page.reload();

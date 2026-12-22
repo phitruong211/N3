@@ -34,7 +34,7 @@ export function AdminReportsPage() {
     finally { setBusy(false); }
   }
   return <section className="space-y-5" aria-label="Báo cáo bộ thẻ">
-    <div><p className="study-eyebrow">QUẢN TRỊ</p><h1 className="text-2xl font-semibold">Báo cáo bộ thẻ được chia sẻ</h1>
+    <div><p className="study-eyebrow">Quản trị</p><h1 className="text-2xl font-semibold">Báo cáo bộ thẻ được chia sẻ</h1>
       <p className="study-copy mt-1 text-sm">Ba báo cáo đang chờ trên cùng một bộ sẽ tự ẩn bộ đó khỏi thư viện cho tới khi bạn xử lý. Gỡ một bộ làm liên kết và mã ngừng hoạt động; bản người khác đã lưu vẫn giữ nguyên.</p></div>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Trạng thái báo cáo">
       {STATUSES.map(([value, label]) => <button key={value} type="button" className={`study-button ${status === value ? "study-button-primary" : ""}`} aria-pressed={status === value} onClick={() => { setStatus(value); setPage(0); }}>{label}</button>)}

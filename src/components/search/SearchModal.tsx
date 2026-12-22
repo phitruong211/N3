@@ -13,6 +13,7 @@ import { Seal } from '@/components/ui/Seal';
 import { buildDoc, fold, highlightParts, searchDocs } from '@/lib/searchIndex';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { isPathEnabled } from '@/modules/registry';
 import { searchCards, type CardSearchResult } from '@/lib/deckApi';
 
 type Kind = 'card' | 'vocabulary' | 'kanji' | 'grammar' | 'page';
@@ -34,13 +35,13 @@ const PAGES: { label: string; to: string; keys: string; glyph: string }[] = [
   { label: 'Luyện nghe', to: '/library/listening', keys: 'listening nghe', glyph: '聴' },
   { label: 'Đề thi JLPT', to: '/library/exam', keys: 'jlpt thi exam', glyph: '試' },
   { label: 'Bộ thẻ', to: '/decks', keys: 'flashcard the deck anki', glyph: '札' },
-  { label: 'Ôn ngắt quãng', to: '/review', keys: 'on tap review srs fsrs', glyph: '復' },
+  { label: 'Ôn tập', to: '/review', keys: 'on tap review srs fsrs', glyph: '復' },
   { label: 'Trắc nghiệm', to: '/quiz', keys: 'quiz kiem tra', glyph: '問' },
   { label: 'Tiến độ', to: '/progress', keys: 'progress thong ke', glyph: '進' },
   { label: 'Đã lưu', to: '/saved', keys: 'bookmark yeu thich', glyph: '保' },
   { label: 'Cài đặt', to: '/settings', keys: 'settings giao dien furigana', glyph: '設' },
 ];
-const PAGE_DOCS = PAGES.map(p => buildDoc<Hit>({ kind: 'page', id: p.to, title: p.label, meaning: 'Mở trang', to: p.to }, [[p.label, 10], [p.keys, 4]]));
+const PAGE_DOCS = PAGES.filter(p => isPathEnabled(p.to)).map(p => buildDoc<Hit>({ kind: 'page', id: p.to, title: p.label, meaning: 'Mở trang', to: p.to }, [[p.label, 10], [p.keys, 4]]));
 
 const RECENT_KEY = 'nhat-recent-searches-v1';
 const loadRecent = (): string[] => {

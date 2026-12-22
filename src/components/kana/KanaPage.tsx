@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { RotateCcw, Volume2 } from '@/components/ui/icons';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { PageHeading } from '@/components/ui/StudyUI';
+import { Segmented } from '@/components/library/LibraryParts';
 import { useLearningStorage } from '@/hooks/useApp';
 import { KANA_COLUMNS, KANA_ROWS, type KanaRow, type KanaScript } from './kanaData';
 import { KANA_STROKES } from './kanaStrokes';
@@ -9,10 +10,7 @@ import { KANA_POOL, KANA_PROGRESS_KEY, countLearned, isLearned, type KanaProgres
 import { sayKana, speak } from './kanaSpeech';
 import { GameHub } from './games/GameHub';
 
-const SCRIPTS: Record<KanaScript, { name: string; jp: string; sample: string; role: string }> = {
-  hira: { name: 'Hiragana', jp: 'ひらがな', sample: 'あ', role: 'chữ gốc Nhật · học trước' },
-  kata: { name: 'Katakana', jp: 'カタカナ', sample: 'ア', role: 'từ mượn nước ngoài' },
-};
+const SCRIPTS: Record<KanaScript, { name: string }> = { hira: { name: 'Hiragana' }, kata: { name: 'Katakana' } };
 
 type Cell = [row: number, col: number];
 type Focus = { kind: 'row' | 'col'; i: number } | null;
@@ -53,7 +51,7 @@ function KanaDetail({ ch, row, col, script, position, replay, onStep, onReplay }
       <button className="study-button !min-h-10 !px-3" onClick={() => onStep(1)}>Chữ sau ›</button>
     </div>
     <div className="mt-5">
-      <p className="study-eyebrow">{SCRIPTS[script].name.toUpperCase()} · {row.label.toUpperCase()}</p>
+      <p className="study-eyebrow">{SCRIPTS[script].name} · {row.label.toLowerCase()}</p>
       <div className="mt-2 flex items-end gap-5">
         <p className="font-jp-serif text-8xl leading-none text-[var(--color-text)]">{ch}</p>
         <div>
@@ -117,48 +115,40 @@ export function KanaPage() {
   const focusCol = (c: number) => { setFocus({ kind: 'col', i: c }); speak(KANA_ROWS.map(r => r[script][c]).filter(Boolean).join('。')); };
   const pick = (r: number, c: number) => { setSel([r, c]); setFocus(null); if (!wide) setOpen(true); };
   const step = (delta: number) => setSel(ORDER[(position + delta + ORDER.length) % ORDER.length]);
-  const headBtn = 'flex flex-col items-center justify-center rounded-lg px-1 py-1.5 text-center transition-colors focus-ring hover:bg-[var(--color-surface-hover)]';
+  const cell = 'border-b border-r border-[var(--grid,var(--color-border))]';
+  const headBtn = cell + ' flex flex-col items-center justify-center px-1 py-1.5 text-center transition-colors focus-ring hover:bg-[var(--color-surface-hover)]';
   const speakerIcon = <Volume2 size={13} aria-hidden="true" className="text-[var(--color-text-tertiary)]" />;
 
   const detail = <KanaDetail ch={ch} row={row} col={sel[1]} script={script} position={position} replay={replay}
     onStep={step} onReplay={() => setReplay(n => n + 1)} />;
 
-  const scriptSwitch = <div className="flex w-full gap-2 sm:w-auto" role="group" aria-label="Chọn bộ chữ">
-    {(Object.keys(SCRIPTS) as KanaScript[]).map(key => {
-      const s = SCRIPTS[key];
-      return <button key={key} aria-pressed={script === key} onClick={() => setScript(key)}
-        className={'flex flex-1 items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors focus-ring sm:flex-none ' + (script === key ? 'border-[var(--color-accent)] bg-[var(--color-accent-subtle)]' : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-border-strong)]')}>
-        <span className="font-jp-serif text-2xl leading-none text-[var(--color-text)]">{s.sample}</span>
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold text-[var(--color-text)]">{s.name}</span>
-          <span className="block text-xs leading-tight text-[var(--color-text-tertiary)]">{s.role}</span>
+  return <div className="study-page !gap-3 sm:!gap-6">
+    {/* Practising is a task, not a reference: the title only earns its space on the chart, and the intro only on wide screens. */}
+    {mode === 'chart' && <div className="[&_header_p]:max-sm:hidden"><PageHeading title="Bảng chữ cái" subtitle="46 chữ, mỗi chữ một âm. Nền tảng để đọc tiếng Nhật." /></div>}
+
+    <div className="flex flex-wrap items-center justify-between gap-x-4">
+      <Segmented label="Chọn bộ chữ" options={(Object.keys(SCRIPTS) as KanaScript[]).map(key => ({ value: key, label: SCRIPTS[key].name }))} value={script} onChange={setScript} />
+      {mode === 'chart' && <button role="switch" aria-checked={hideRomaji} onClick={() => setHideRomaji(!hideRomaji)} className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg text-sm text-[var(--color-text)] focus-ring">
+        <span aria-hidden="true" className={'relative h-5 w-9 shrink-0 rounded-full transition-colors ' + (hideRomaji ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-border-strong)]')}>
+          <span className={'absolute top-0.5 size-4 rounded-full bg-white transition-all ' + (hideRomaji ? 'left-[18px]' : 'left-0.5')} />
         </span>
-      </button>;
-    })}
-  </div>;
+        Che phiên âm
+      </button>}
+    </div>
 
-  return <div className="study-page">
-    {/* Practising is a task, not a reference: the title and its intro only earn their space on the chart. */}
-    {mode === 'chart'
-      ? <PageHeading title="Bảng chữ cái" subtitle="46 chữ, mỗi chữ là một âm trọn vẹn — nền tảng để đọc được tiếng Nhật." action={scriptSwitch} />
-      : <div className="flex justify-center">{scriptSwitch}</div>}
-
-    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+    <div className="flex items-center justify-between gap-4">
       <div className="flex gap-6" role="group" aria-label="Chế độ">
         {([['chart', 'Bảng'], ['drill', 'Trò chơi']] as const).map(([key, label]) =>
           <button key={key} aria-pressed={mode === key} onClick={() => setMode(key)}
-            className={'relative cursor-pointer py-2.5 text-[0.9375rem] transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:transition-colors ' + (mode === key ? 'font-semibold text-[var(--color-text)] after:bg-[var(--color-gold)]' : 'text-[var(--color-text-tertiary)] after:bg-transparent hover:text-[var(--color-text)]')}>
+            className={'relative min-h-11 min-w-11 cursor-pointer whitespace-nowrap text-[0.9375rem] transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:transition-colors ' + (mode === key ? 'font-semibold text-[var(--color-text)] after:bg-[var(--color-accent)]' : 'text-[var(--color-text-tertiary)] after:bg-transparent hover:text-[var(--color-text)]')}>
             {label}
           </button>)}
       </div>
 
-      <div className="min-w-[11rem] flex-1 sm:max-w-xs">
-        <div className="flex items-baseline justify-between gap-3 text-sm">
-          <span className="text-[var(--color-text-secondary)]">Đã thuộc</span>
-          <span className="tabular-nums text-[var(--color-text)]"><b>{learned}</b> / {pool.length}</span>
-        </div>
-        <div className="mt-1.5 h-0.5 w-full rounded-full bg-[var(--color-border)]">
-          <div className="h-0.5 rounded-full bg-[var(--color-accent)] transition-[width] duration-[var(--dur-base)] ease-[var(--ease-out)]" style={{ width: `${(learned / pool.length) * 100}%` }} />
+      <div className="flex items-center gap-3 text-sm">
+        <span className="whitespace-nowrap text-[var(--color-text-secondary)]">Đã thuộc <span className="tabular-nums text-[var(--color-text)]"><b>{learned}</b>/{pool.length}</span></span>
+        <div aria-hidden="true" className="h-0.5 w-40 bg-[var(--color-border)] max-sm:hidden">
+          <div className="h-0.5 bg-[var(--color-accent)] transition-[width] duration-[var(--dur-base)] ease-[var(--ease-out)]" style={{ width: `${(learned / pool.length) * 100}%` }} />
         </div>
       </div>
     </div>
@@ -167,37 +157,27 @@ export function KanaPage() {
       ? <GameHub key={script} script={script} progress={progress} storage={storage} onRecord={record} onReset={resetScript} />
       : <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(340px,1fr)]">
         <div className="space-y-3">
-          <div className="flex justify-end">
-            <button role="switch" aria-checked={hideRomaji} onClick={() => setHideRomaji(!hideRomaji)} className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg text-sm text-[var(--color-text)] focus-ring">
-              <span aria-hidden="true" className={'relative h-5 w-9 shrink-0 rounded-full transition-colors ' + (hideRomaji ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-border-strong)]')}>
-                <span className={'absolute top-0.5 size-4 rounded-full bg-white transition-all ' + (hideRomaji ? 'left-[18px]' : 'left-0.5')} />
-              </span>
-              Che phiên âm
-            </button>
-          </div>
-
-          <div className="grid grid-cols-[3.25rem_repeat(5,minmax(0,1fr))] gap-1.5 sm:gap-2" role="grid" aria-label={`Bảng ${SCRIPTS[script].name}`}>
-            <div />
+          <div className="grid grid-cols-[2.75rem_repeat(5,minmax(0,1fr))] border-l border-t border-[var(--grid,var(--color-border))] bg-[var(--color-surface)]" role="group" aria-label={`Bảng ${SCRIPTS[script].name}`}>
+            <div className={cell} />
             {KANA_COLUMNS.map((col, c) => <button key={col.id} onClick={() => focusCol(c)} aria-label={`Cột ${col.id.toUpperCase()}, nghe cả cột`}
               className={headBtn + (sel[1] === c ? ' bg-[var(--color-surface-alt)]' : '')}>
               <span className={'text-lg font-semibold uppercase ' + (sel[1] === c ? 'text-[var(--color-accent)]' : 'text-[var(--color-text)]')}>{col.id} {speakerIcon}</span>
             </button>)}
             {KANA_ROWS.map((r, ri) => {
-              const [kind, letter] = r.label.split(' ');
-              return <div key={r.id} className="contents" role="row">
+              const letter = r.label.split(' ')[1];
+              return <div key={r.id} className="contents">
                 <button onClick={() => focusRow(ri)} aria-label={`${r.label}, nghe cả hàng`}
                   className={headBtn + (sel[0] === ri ? ' bg-[var(--color-surface-alt)]' : '')}>
-                  <span className="text-[11px] uppercase tracking-wide text-[var(--color-text-tertiary)] sm:text-xs">{kind}</span>
                   <span className={'text-lg font-semibold ' + (sel[0] === ri ? 'text-[var(--color-accent)]' : 'text-[var(--color-text)]')}>{letter}</span>
                   {speakerIcon}
                 </button>
                 {r[script].map((kana, c) => {
-                  if (!kana) return <div key={c} aria-hidden="true" className="aspect-square rounded-xl border border-dashed border-[var(--color-border)] opacity-50" />;
+                  if (!kana) return <div key={c} aria-hidden="true" className={cell + ' aspect-square'} />;
                   const selected = sel[0] === ri && sel[1] === c;
                   const lit = focus?.kind === 'row' ? focus.i === ri : focus?.kind === 'col' ? focus.i === c : false;
                   const known = isLearned(progress, kana);
-                  return <button key={c} onClick={() => pick(ri, c)} aria-pressed={selected} aria-label={`${kana}, đọc là ${r.romaji[c]}${known ? ', đã thuộc' : ''}`}
-                    className={'group relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-xl border p-1 transition-colors focus-ring ' + (selected ? 'border-[var(--color-accent)] bg-[var(--color-surface-alt)] shadow-[0_0_0_1px_var(--color-accent)]' : lit ? 'border-[var(--color-gold)] bg-[var(--color-surface-alt)]' : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-border-strong)]')}>
+                  return <button key={c} onClick={() => pick(ri, c)} aria-pressed={selected} aria-label={`${kana} ${r.romaji[c]}, đọc là ${r.romaji[c]}${known ? ', đã thuộc' : ''}`}
+                    className={cell + ' group relative flex aspect-square min-w-0 flex-col items-center justify-center p-1 transition-colors focus-ring ' + (selected ? 'bg-[var(--color-accent-subtle)] shadow-[inset_0_0_0_2px_var(--color-accent)]' : lit ? 'bg-[var(--color-surface-alt)]' : 'hover:bg-[var(--color-surface-hover)]')}>
                     {known && <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-[var(--color-seal)]" />}
                     <span className="font-jp-serif text-3xl leading-none text-[var(--color-text)] sm:text-4xl">{kana}</span>
                     <span className={'mt-1 text-xs text-[var(--color-text-secondary)] ' + (hideRomaji && !selected ? 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' : '')}>{r.romaji[c]}</span>

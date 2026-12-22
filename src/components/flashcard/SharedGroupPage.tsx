@@ -61,7 +61,7 @@ function GroupPage({ token }: { token: string }) {
   const gone = unavailable || save.unavailable;
   return <SharedPageLayout>
     {loading && !group ? <AppLoading message="Đang mở nhóm được chia sẻ…"/> : group && !gone && <>
-      <section className="shared-hero"><div className="shared-hero-copy"><p className="study-eyebrow">NHÓM THẺ ĐƯỢC CHIA SẺ</p><h1>{group.name}</h1><p className="shared-meta">{group.deckCount.toLocaleString('vi-VN')} bộ · {group.cardCount.toLocaleString('vi-VN')} thẻ · {group.author}</p></div><SharedSaveAction state={save} kind="group" disabled={!group.deckCount}/></section>
+      <section className="shared-hero"><div className="shared-hero-copy"><p className="study-eyebrow">Nhóm thẻ được chia sẻ</p><h1>{group.name}</h1><p className="shared-meta">{group.deckCount.toLocaleString('vi-VN')} bộ · {group.cardCount.toLocaleString('vi-VN')} thẻ · {group.author}</p></div><SharedSaveAction state={save} kind="group" disabled={!group.deckCount}/></section>
       {save.error && <SharedError error={save.error} retry={() => void save.save()}/>}
       <section aria-labelledby="shared-group-list" aria-busy={loading}>
         <div className="shared-content-header"><h2 id="shared-group-list">Bộ thẻ trong nhóm</h2><p>Chọn một bộ để học thử</p></div>

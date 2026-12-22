@@ -163,7 +163,7 @@ export function GameOver({ score, best, missed, onRetry, onExit, onDrill }: {
   const record = score > best && score > 0;
   return <Overlay>
     <div className="w-full max-w-sm text-center">
-      <p className="text-xs font-semibold uppercase tracking-[.2em] text-[var(--color-text-tertiary)]">Kết thúc</p>
+      <p className="text-sm font-semibold text-[var(--color-text-tertiary)]">Kết thúc</p>
       <p className="mt-2 font-[family-name:var(--font-display)] text-6xl tabular-nums text-[var(--color-text)]">{score}</p>
       <p className="mt-1 h-6 text-sm">
         {record ? <span className="stamp-pop inline-block rounded border-2 border-[var(--color-seal)] px-2 font-semibold text-[var(--color-seal)] [--stamp-tilt:-4deg]">Kỷ lục mới</span>

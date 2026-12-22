@@ -112,7 +112,7 @@ function Examples({ value, showReading }: { value: unknown; showReading: boolean
   if (!examples.length) return null;
   return <div className="space-y-3 border-t border-current/10 pt-4 text-left">
     <p className="text-xs font-semibold opacity-60">Ví dụ · bấm mắt để xem nghĩa</p>
-    {examples.map((example, index) => <div key={index} className="rounded-sm border-l-2 border-[color-mix(in_srgb,currentColor_24%,transparent)] bg-[color-mix(in_srgb,currentColor_4%,transparent)] px-4 py-3">
+    {examples.map((example, index) => <div key={index} className="card-example rounded-sm border-l-2 border-[color-mix(in_srgb,currentColor_24%,transparent)] bg-[color-mix(in_srgb,currentColor_4%,transparent)] px-4 py-3">
       <div lang="ja" className="font-jp whitespace-pre-wrap break-words text-base leading-relaxed sm:text-lg">{index + 1}. <FuriganaText text={example.japanese} show={showReading} /></div>
       {showReading && example.reading && <p lang="ja" className="card-reading font-jp mt-1 text-sm text-[var(--color-accent)]">{example.reading}</p>}
       <ExampleMeaning meaning={example.meaning} label={`ví dụ ${index + 1}`} />
@@ -241,6 +241,8 @@ export function CardFace({
         const kanjiVocabulary = field === "notes" && card.kind === "kanji"
           ? parseKanjiVocabulary(card.extraData?.kanjiVocabulary)
           : [];
+        // A kana-only word is its own reading; printing both shows the same text twice.
+        if (field === "reading" && fields.includes("front") && value.trim() === card.front.trim()) return null;
         if (field === "reading" && (
           (side === "front" && fields.includes("front")) ||
           (side === "back" && fields.includes("back") && card.backReading)
@@ -258,13 +260,18 @@ export function CardFace({
           </section>;
         }
         const isCardText = field === "front" || field === "back";
-        const cardReading = field === "front" ? card.reading : field === "back" ? card.backReading : "";
+        const cardReading = field === "front" ? (card.reading?.trim() === card.front.trim() ? "" : card.reading) : field === "back" ? card.backReading : "";
         const storedSegments = field === "front" ? card.extraData?.frontFuriganaSegments : field === "back" ? card.extraData?.backFuriganaSegments : undefined;
         const showFurigana = fields.includes("reading");
+        // Only the untouched default size may be scaled up by the study card; a size the owner chose stays.
+        const length = Array.from(value.trim()).length;
+        const fit = field === "front" && fieldStyle.autoFit && fieldStyle.fontSize === CARD_FONT_PRESETS.large && !fieldSpec?.font?.size
+          ? length <= 2 ? "s" : length <= 4 ? "m" : undefined : undefined;
         return (
           <div
             key={`${field}-${index}`}
             data-field={field}
+            data-fit={fit}
             className={
               field === "notes"
                 ? "whitespace-pre-wrap break-words rounded-sm border-l-2 border-[color-mix(in_srgb,currentColor_24%,transparent)] bg-[color-mix(in_srgb,currentColor_4%,transparent)] px-4 py-3 text-base"

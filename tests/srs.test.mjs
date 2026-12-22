@@ -42,7 +42,7 @@ test('Anki queue isolates cards by deck type even when ids collide', () => {
 test('remaining time is calculated from dueDate instead of the original interval', () => {
   const now = new Date('2026-09-21T12:00:00.000Z');
 
-  assert.equal(formatTimeUntilDue(card('one', '2026-09-21T12:00:30.000Z'), now), '1m');
-  assert.equal(formatTimeUntilDue(card('two', '2026-09-21T13:01:00.000Z'), now), '2h');
+  assert.equal(formatTimeUntilDue(card('one', '2026-09-21T12:00:30.000Z'), now), '1 phút');
+  assert.equal(formatTimeUntilDue(card('two', '2026-09-21T13:01:00.000Z'), now), '2 giờ');
   assert.equal(formatTimeUntilDue(card('three', '2026-09-21T11:59:59.000Z'), now), 'Đến hạn');
 });

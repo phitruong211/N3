@@ -587,7 +587,7 @@ export function ImportedDecks({
               setSelected([]);
             }}
           >
-            ← Các bộ thẻ
+            Các bộ thẻ
           </button>
           <h3 className="text-lg font-semibold">
             {active.name} · {active.cardCount} thẻ
@@ -891,7 +891,7 @@ export function ImportedDecks({
               <section className="study-panel relative space-y-4 border-dashed sm:col-span-2 xl:col-span-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="study-eyebrow">BỘ THẺ MỚI</p>
+                    <p className="study-eyebrow">Bộ thẻ mới</p>
                     <h3 className="mt-1 text-lg font-semibold">
                       {preview
                         ? "Kiểm tra dữ liệu import"
@@ -1058,8 +1058,8 @@ export function ImportedDecks({
                         onClick={() => void (mode === "free" ? openFreeStudy(deck) : startScheduledStudy(deck))}
                       >
                         {mode === "free"
-                          ? deck.cardCount ? "Bắt đầu học →" : "Chưa có thẻ"
-                          : needed ? "Ôn ngay →" : canStudy ? "Học thêm →" : "Đã hoàn thành hôm nay"}
+                          ? deck.cardCount ? "Bắt đầu học" : "Chưa có thẻ"
+                          : needed ? "Ôn ngay" : canStudy ? "Học thêm" : "Đã hoàn thành hôm nay"}
                       </button>
                     </div>
                   </article>

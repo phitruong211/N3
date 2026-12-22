@@ -126,10 +126,11 @@ export function reviewBuiltInCard(
   return fromResult(result.card, rating, now, current);
 }
 
+export const minutesLabel = (minutes: number) => minutes < 60 ? `${minutes} phút` : `${Math.round(minutes / 60)} giờ`;
+
 function compactInterval(due: Date, now: Date): string {
   const minutes = Math.max(1, Math.round((due.getTime() - now.getTime()) / 60_000));
-  if (minutes < 60) return `${minutes}m`;
-  if (minutes < 1440) return `${Math.round(minutes / 60)}h`;
+  if (minutes < 1440) return minutesLabel(minutes);
   const days = Math.max(1, Math.round(minutes / 1440));
   if (days < 30) return `${days} ngày`;
   if (days < 365) return `${Math.round(days / 30)} tháng`;

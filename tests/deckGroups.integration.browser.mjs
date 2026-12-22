@@ -43,11 +43,11 @@ try {
   await page.getByRole('button',{name:/N3 · Mỗi ngày một bài.*1 bộ/}).click();
   const folder=page.locator('.deck-folder');
   await folder.getByRole('heading',{name:'Bài 1 · Cơ duyên'}).waitFor();
-  await folder.getByRole('button',{name:'Bắt đầu học →',exact:true}).click();
+  await folder.getByRole('button',{name:'Bắt đầu học',exact:true}).click();
   await page.getByText('きっかけ',{exact:true}).first().waitFor();
   await page.goto(base+'/review');
   await page.getByRole('button',{name:/N3 · Mỗi ngày một bài.*1 bộ/}).click();
-  await folder.getByRole('button',{name:'Ôn ngay →',exact:true}).click();
+  await folder.getByRole('button',{name:'Ôn ngay',exact:true}).click();
   await page.getByText('きっかけ',{exact:true}).first().waitFor();
   await page.goto(base+'/decks');
   await page.getByRole('button',{name:/N3 · Mỗi ngày một bài.*1 bộ/}).click();
