@@ -845,6 +845,14 @@ Podcast tải catalogue tĩnh trước, sau đó thử JSON từ `raw.githubuser
 
 Tab JLPT dùng 12 bài luyện N4/N3/N2 và 24 câu hỏi tự biên soạn theo tài liệu repo, audio `.m4a` tĩnh; không phải API đề thi chính thức. Script regenerate audio dùng giọng macOS Kyoko, không chạy nguyên trạng trên Windows. Điểm và đánh dấu podcast vẫn chỉ lưu local.
 
+### Trang kín, đóng quyển, mục tiêu thi
+
+- `full_pages_v1` (string[] `YYYY-MM-DD`): ngày đã kín trang. Ngày đã qua giữ nguyên dù đổi mục tiêu ngày; hôm nay luôn tính theo luật hiện tại. 20 trang đóng một quyển.
+- `short_day` (ngày): buổi 5 thẻ khi quay lại sau từ 3 ngày nghỉ; mục tiêu chỉ thấp đi trong ngày đó.
+- `exam_goal` (`{level, sitting:'2027-07'}`): kỳ JLPT đã chọn; không đổi `target_level`.
+- Ba khóa này chỉ nằm trên thiết bị (chưa đồng bộ), và bị xóa khi reset dữ liệu.
+- `saveSettings` ghi lại trang kín theo mục tiêu cũ trước khi lưu mục tiêu mới. Khi chuyển dữ liệu Guest vào tài khoản, `lib/carryMotivation.ts` mang theo trang kín, mục tiêu thi và trình độ.
+
 ## 9. Bảo mật và tính nhất quán
 
 ### 9.1. Những cơ chế đã có
@@ -1025,6 +1033,10 @@ Tài liệu nguồn chuyên đề nên đọc kèm: `FE/N3/docs/learning-sync.md
 | `lib/studyMetrics.ts` | Phân biệt số lượt xem học tự do với số lượt ôn/chỉ số kết quả |
 | `lib/srs.ts` | Facade tạo/ôn SRS, due queue, forecast/distribution và format ngày/khoảng ôn |
 | `lib/fsrsProgress.ts` | Adapter ts-fsrs, chuyển legacy, tính lịch tích hợp và preview interval |
+| `lib/notebook.ts` | Trang kín, quyển 20 trang, buổi 5 thẻ khi quay lại |
+| `lib/examGoal.ts` | Kỳ JLPT và dự báo học hết thẻ trước kỳ thi |
+| `lib/carryMotivation.ts` | Mang trang kín, mục tiêu thi, trình độ từ Guest vào tài khoản |
+| `lib/readSentence.ts` | Chọn một câu ví dụ có từ vừa học |
 | `lib/storage.ts` | Learning storage có namespace, settings/SRS/bookmark/studyDays/resume/theme/reset và thông báo lỗi quota |
 | `lib/learningSync.ts` | Kiểu snapshot/report, API learning (PUT, review, batch, undo) và stable migration key SHA-256 |
 | `lib/guestSession.ts` | Đọc/ghi cờ guest của browser session |
@@ -1068,6 +1080,8 @@ Tài liệu nguồn chuyên đề nên đọc kèm: `FE/N3/docs/learning-sync.md
 | `components/kanji/KanjiPage.tsx` | Thư viện Kanji, reading/Hán Việt/từ liên quan và bookmark |
 | `components/grammar/GrammarPage.tsx` | Thư viện mẫu ngữ pháp, cấu trúc/cách dùng/ví dụ và bookmark |
 | `components/bookmarks/BookmarksPage.tsx` | Danh sách nội dung tích hợp đã lưu |
+| `components/notebook/{Notebook.tsx,useFullPages.ts,notebook.css}` | Bìa sổ khâu gáy 和綴じ và danh sách trang kín |
+| `components/dashboard/ExamGoal.tsx` | Mục tiêu thi trên trang Hôm nay và hộp chọn kỳ |
 | `components/progress/ProgressPage.tsx` | Thống kê hoạt động/streak/SRS và dự báo ôn |
 | `components/quiz/QuizPage.tsx` | Chọn quiz, trả lời, chấm và hiển thị giải thích/kết quả |
 | `components/search/SearchModal.tsx` | Tìm nhanh nội dung tích hợp và điều hướng tới kết quả |

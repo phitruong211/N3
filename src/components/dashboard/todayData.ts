@@ -10,7 +10,7 @@ export const greeting = (hour: number) => hour < 11 ? 'Chào buổi sáng' : hou
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
 /** The last `count` local days, oldest first, today last. */
-export function recentPages(studyDays: { date: string; cardsReviewed: number; timeSpent: number }[], goal: number, today: Date, count = 14): RecentPage[] {
+export function recentPages(studyDays: { date: string; cardsReviewed: number; timeSpent: number }[], goal: number, today: Date, count = 14, full?: ReadonlySet<string>): RecentPage[] {
   const byDate = new Map(studyDays.map(day => [day.date, day]));
   return Array.from({ length: count }, (_, index) => {
     const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1 - index));
@@ -21,8 +21,9 @@ export function recentPages(studyDays: { date: string; cardsReviewed: number; ti
       date,
       label: index === count - 1 ? 'Hôm nay' : `${day.getDay() ? `T${day.getDay() + 1}` : 'CN'} ${short}`,
       text: `${WEEKDAYS[day.getDay()]} ${short}: ${reviewed ? `${reviewed} thẻ${minutes ? `, ${minutes} phút` : ''}` : 'chưa học'}`,
-      fill: Math.min(1, reviewed / Math.max(goal, 1)),
-      complete: goal > 0 && reviewed >= goal,
+      // A recorded page stays full whatever the goal is now.
+      fill: full?.has(date) ? 1 : Math.min(1, reviewed / Math.max(goal, 1)),
+      complete: full ? full.has(date) : goal > 0 && reviewed >= goal,
     };
   });
 }

@@ -137,6 +137,7 @@ try {
   assert.equal((await api(`/decks/${deck.id}/metadata`)).data.newCount, 0);
   await nav("Cài đặt");
   await page.getByLabel("Mục tiêu mỗi ngày (thẻ)").fill("35");
+  await page.getByLabel("Mục tiêu mỗi ngày (thẻ)").press("Enter");
   await page.getByText("Cài đặt đã đồng bộ", { exact: true }).waitFor();
   assert.equal((await api("/users/me/settings")).data.dailyGoal, 35);
   await nav("Thư viện");

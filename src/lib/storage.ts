@@ -14,6 +14,8 @@ import type {
 import { formatDate } from './srs.ts';
 import { UNLIMITED_NEW_CARDS } from './deckSchedule.ts';
 import { site } from '../config/site.ts';
+import { FULL_PAGES_KEY, fullPages, SHORT_DAY_KEY } from './notebook.ts';
+import { EXAM_GOAL_KEY } from './examGoal.ts';
 
 const KEYS = {
   SRS_CARDS_VOCAB_V1: 'srs_cards_vocab_v1',
@@ -258,6 +260,11 @@ export function createLearningStorage(scope: StorageScope) {
   }
 
   function saveSettings(settings: AppSettings): void {
+    // Stamp the days already earned under the old goal, before a new one can judge them.
+    const before = getSettings().dailyGoal;
+    if (settings.dailyGoal !== before) {
+      setJSON(FULL_PAGES_KEY, fullPages(getJSON<string[]>(FULL_PAGES_KEY, []), getStudyDays(), before, formatDate(new Date()), null));
+    }
     setJSON(KEYS.SETTINGS, settings);
   }
 
@@ -477,7 +484,7 @@ export function createLearningStorage(scope: StorageScope) {
   // --- Reset ---
 
   function resetAllData(): boolean {
-    return [...Object.values(KEYS), 'n3_srs_cards', 'nhat-listening-v1', 'nhat-jlpt-listening-scores-v1', 'nhat-jlpt-exam-v1', 'learning_revision', 'learning_base', 'learning_dirty', 'learning_local_backup', 'learning_conflict_backup', 'settings_pending', 'review_outbox_v1'].map(key => localStorage.removeItem(key)).every(Boolean);
+    return [...Object.values(KEYS), 'n3_srs_cards', 'nhat-listening-v1', 'nhat-jlpt-listening-scores-v1', 'nhat-jlpt-exam-v1', 'learning_revision', 'learning_base', 'learning_dirty', 'learning_local_backup', 'learning_conflict_backup', 'settings_pending', 'review_outbox_v1', 'target_level', FULL_PAGES_KEY, SHORT_DAY_KEY, EXAM_GOAL_KEY].map(key => localStorage.removeItem(key)).every(Boolean);
   }
 
   return { setJSONStrict, scope, subscribeLearning, withoutLearningEvents, getSRSKey, getSRSCards, saveSRSCards, getSRSCard, upsertSRSCard, getOrCreateSRSCard, migrateV1, getBookmarks, saveBookmarks, toggleBookmark, isBookmarked, getSettings, saveSettings, updateSetting, getStudyDays, undoReviewActivity, recordStudyActivity, recordFreeStudyActivity, getLastPage, setLastPage, getSidebarCollapsed, setSidebarCollapsed, getLastVocabIndex, setLastVocabIndex, getLastKanjiIndex, setLastKanjiIndex, getLastGrammarIndex, setLastGrammarIndex, getLastActiveDeck, setLastActiveDeck, calculateStreak, applyTheme, resetAllData, getJSON, setJSON };

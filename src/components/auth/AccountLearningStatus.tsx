@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useApp } from "@/hooks/useApp";
 import { createLearningStorage } from "@/lib/storage";
+import { carryMotivation } from "@/lib/carryMotivation";
+import { formatDate } from "@/lib/srs";
 import { readLearning } from "@/hooks/useLearningSync";
 import { GuestCardNotesTransfer } from './GuestCardNotesTransfer';
 import type { LearningData } from "@/lib/learningSync";
@@ -115,6 +117,7 @@ export function AccountLearningStatus() {
         label: "dữ liệu học thử",
         snapshot: readLearning(guest),
         onTransferred: (data) => {
+          carryMotivation(guest, storage, formatDate(new Date()));
           const next = remaining(readLearning(guest), data);
           guest.saveBookmarks(next.bookmarks);
           for (const t of ["vocabulary", "kanji", "grammar"] as const)

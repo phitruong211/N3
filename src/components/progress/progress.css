@@ -53,3 +53,21 @@
 .progress-area i b { display: block; height: 100%; border-radius: inherit; background: var(--color-accent); transition: width var(--dur-slow) var(--ease-out); }
 .progress-area-levels { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .8rem; color: var(--color-text-tertiary); }
 .progress-area-levels b { color: var(--color-text-secondary); font-weight: 600; }
+
+/* The shelf: covers stand on one hairline, their labels under it. Whole books only fit the row, so none is cut. */
+.shelf { --gap: 1rem; --per: 3; --caption: calc(3.2rem + 2px); display: flex; gap: var(--gap); margin: 0; padding: 8px 4px 4px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 4px; scrollbar-width: thin; }
+.shelf li { display: flex; flex: 0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)); flex-direction: column; justify-content: flex-end; min-width: 0; scroll-snap-align: start; }
+.shelf .notebook { width: min(6.5rem, 100%); margin-inline: auto; }
+/* Each item draws its own length of the shelf, reaching over the gap, so it runs unbroken under a scrolled row. */
+.shelf p { position: relative; display: flex; flex-direction: column; align-items: center; height: var(--caption); margin-top: 2px; padding-top: .6rem; border-top: 2px solid var(--color-border-strong); font-size: .8rem; line-height: 1.6; white-space: nowrap; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.shelf p b { color: var(--color-text); font-weight: 600; }
+.shelf p::before { content: ''; position: absolute; top: -2px; right: 100%; width: var(--gap); border-top: 2px solid var(--color-border-strong); }
+.shelf li:first-child p::before { display: none; }
+/* The rest of the shelf, at the height of the books' feet. */
+.shelf::after { content: ''; flex: 1; align-self: flex-end; height: var(--caption); margin-left: calc(-1 * var(--gap)); border-top: 2px solid var(--color-border-strong); }
+@container (min-width: 34rem) { .shelf { --per: 5; } }
+@container (min-width: 50rem) { .shelf { --per: 7; } }
+@container (min-width: 64rem) { .shelf { --per: 9; } }
+/* A grid item would otherwise grow to the whole row of books and push the page sideways. */
+.shelf-wrap { min-width: 0; container-type: inline-size; }
+.shelf-empty { margin-top: .75rem; }

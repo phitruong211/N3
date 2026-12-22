@@ -1,0 +1,21 @@
+/* A cover is an object, not a surface: its ink and pale paper stay the same in every theme. */
+.notebook { display: block; width: 100%; height: auto; overflow: visible; font-family: 'Klee One', var(--font-jp-serif); font-synthesis: none; }
+.notebook:not(.notebook-open) { filter: drop-shadow(0 4px 6px color-mix(in srgb, black 18%, transparent)); }
+.notebook text { text-anchor: middle; dominant-baseline: central; }
+.nb-cover { fill: var(--cover); stroke: color-mix(in srgb, white 24%, var(--cover)); stroke-width: 1; }
+.nb-wave { fill: var(--cover); stroke: color-mix(in srgb, white 11%, var(--cover)); stroke-width: .8; }
+.nb-pages { fill: color-mix(in srgb, white 90%, var(--cover)); stroke: color-mix(in srgb, white 45%, var(--cover)); stroke-width: .8; }
+.nb-leaf { fill: none; stroke: color-mix(in srgb, white 55%, var(--cover)); stroke-width: .7; }
+.nb-corner { fill: color-mix(in srgb, black 30%, var(--cover)); }
+.nb-thread { fill: none; stroke: color-mix(in srgb, white 78%, var(--cover)); stroke-width: 1.5; stroke-linecap: round; }
+.nb-hole { fill: color-mix(in srgb, black 45%, var(--cover)); }
+.nb-slip { fill: color-mix(in srgb, white 91%, var(--cover)); }
+.nb-slip-rule { fill: none; stroke: color-mix(in srgb, white 55%, var(--cover)); stroke-width: .7; }
+.nb-title { fill: color-mix(in srgb, black 35%, var(--cover)); }
+/* The pale edge keeps the seal apart from a red cover. */
+.nb-seal { fill: var(--color-seal); stroke: color-mix(in srgb, white 82%, var(--cover)); stroke-width: 1.2; }
+.nb-seal-char { fill: var(--color-seal-ink); font-family: var(--font-jp-serif); font-size: 13px; }
+.nb-outline { fill: none; stroke: var(--color-border-strong); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.nb-outline-hole { fill: none; stroke: var(--color-border-strong); stroke-width: 1.2; }
+.high-contrast .notebook:not(.notebook-open) { filter: none; }
+.high-contrast .nb-cover { stroke: var(--color-text); stroke-width: 2; }

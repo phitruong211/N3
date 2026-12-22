@@ -1,6 +1,6 @@
 // "One page a day": study the planned words, check them, stamp the sheet.
 import { useEffect, useMemo, useState } from 'react';
-import { X } from '@/components/ui/icons';
+import { Volume2, X } from '@/components/ui/icons';
 import { useApp } from '@/hooks/useApp';
 import { StudySession } from '@/components/flashcard/LazyStudySession';
 import { Manuscript, ManuscriptStrip } from '@/components/manuscript/Manuscript';
@@ -11,6 +11,11 @@ import { buildBuiltInDecks } from '@/lib/deckCatalog';
 import { generateCheck } from '@/lib/quiz';
 import { formatDate } from '@/lib/srs';
 import { TARGET_LEVEL_KEY } from '@/lib/targetLevel';
+import { bookState, FULL_PAGES_KEY, goalFor, pagePlace, shortDate, BOOK_PAGES, SHORT_DAY_KEY } from '@/lib/notebook';
+import { readSentence, type Sentence } from '@/lib/readSentence';
+import { speak } from '@/components/kana/kanaSpeech';
+import { Notebook } from '@/components/notebook/Notebook';
+import { useFullPages } from '@/components/notebook/useFullPages';
 import type { QuizQuestion } from '@/types';
 import './session.css';
 
@@ -26,15 +31,19 @@ export function SessionPage() {
   const { vocabulary, kanji, grammar, n5Decks, srsCards, settings, storage, setCurrentPage, toggleBookmark, isBookmarked } = useApp();
   const todayActivity = () => storage.getStudyDays().find(day => day.date === formatDate(new Date()));
 
+  const goalToday = () => goalFor(formatDate(new Date()), storage.getJSON<string | null>(SHORT_DAY_KEY, null), settings.dailyGoal);
+
   // Frozen on mount: answering changes srsCards, and the page must not reshuffle under the learner.
   const [init] = useState(() => {
     const decks = buildBuiltInDecks(vocabulary, kanji, grammar, n5Decks);
     const now = new Date();
     const today = todayActivity();
     const level = sessionLevel(storage.getJSON(TARGET_LEVEL_KEY, null), srsCards, decks);
-    const plan = planSession({ decks, srsCards, level, size: sessionSize(settings.dailyGoal, today?.cardsReviewed ?? 0), dailyNewLimit: settings.srsDailyNewLimit, now });
+    const plan = planSession({ decks, srsCards, level, size: sessionSize(goalToday(), today?.cardsReviewed ?? 0), dailyNewLimit: settings.srsDailyNewLimit, now });
     const cardFor = new Map(decks.flatMap(deck => deck.cards.map((card): [string, CardView] => [`${deck.kind}:${card.id}`, card])));
-    return { decks, level, cardFor, items: plan.items, startedAt: now.getTime(), timeBefore: today?.timeSpent ?? 0 };
+    // A page stamped before this session is not celebrated twice.
+    const stampedBefore = storage.getJSON<string[]>(FULL_PAGES_KEY, []).includes(formatDate(now));
+    return { decks, level, cardFor, stampedBefore, items: plan.items, startedAt: now.getTime(), timeBefore: today?.timeSpent ?? 0 };
   });
   const cardsOf = (list: PageItem[]) => list.filter(item => item.state !== 'done').map(item => init.cardFor.get(item.key)!);
 
@@ -102,11 +111,13 @@ export function SessionPage() {
     <EndScreen
       page={page} answered={answered} progress={progress} score={score}
       minutes={Math.max(1, Math.round((todayActivity()?.timeSpent ?? 0) - init.timeBefore + score.minutes))}
-      goal={settings.dailyGoal} reviewed={todayActivity()?.cardsReviewed ?? 0}
+      goal={goalToday()} dailyGoal={settings.dailyGoal} stampedBefore={init.stampedBefore}
+      sentence={() => readSentence(answered, { vocabulary, kanji, grammar }, srsCards)}
+      reviewed={todayActivity()?.cardsReviewed ?? 0}
       stamped={stamped} onStamped={() => setStamped(true)}
       more={() => planSession({ decks: init.decks, srsCards, level: init.level, size: 10, dailyNewLimit: Infinity, now: new Date() })}
       nothingLeft={() => {
-        const rest = planSession({ decks: init.decks, srsCards, level: init.level, size: sessionSize(settings.dailyGoal, todayActivity()?.cardsReviewed ?? 0), dailyNewLimit: settings.srsDailyNewLimit, now: new Date() });
+        const rest = planSession({ decks: init.decks, srsCards, level: init.level, size: sessionSize(goalToday(), todayActivity()?.cardsReviewed ?? 0), dailyNewLimit: settings.srsDailyNewLimit, now: new Date() });
         return !rest.due && !rest.fresh;
       }}
       onReview={keys => { setBatch(keys.map(key => init.cardFor.get(key)!)); setPhase('study'); }}
@@ -118,17 +129,20 @@ export function SessionPage() {
       }}
       unsaved={score.missed.filter((q, i) => score.missed.findIndex(other => other.itemId === q.itemId) === i && !isBookmarked(q.itemId))}
       onSave={list => list.forEach(q => toggleBookmark(q.itemId, q.itemType))}
-      onLeave={leave}/>
+      onLeave={leave} onShelf={() => setCurrentPage('progress')}/>
   </>;
 }
 
-function EndScreen({ page, answered, progress, score, minutes, goal, reviewed, nothingLeft, stamped, onStamped, more, onReview, onMore, unsaved, onSave, onLeave }: {
+function EndScreen({ page, answered, progress, score, minutes, goal, dailyGoal, stampedBefore, sentence, reviewed, nothingLeft, stamped, onStamped, more, onReview, onMore, unsaved, onSave, onLeave, onShelf }: {
   page: PageItem[];
   answered: PageItem[];
   progress: ReadonlyMap<string, { state: string; dueDate: string; lastReviewedAt?: string | null }>;
   score: { correct: number; total: number; missed: QuizQuestion[] };
   minutes: number;
   goal: number;
+  dailyGoal: number;
+  stampedBefore: boolean;
+  sentence: () => Sentence | null;
   reviewed: number;
   nothingLeft: () => boolean;
   stamped: boolean;
@@ -139,11 +153,19 @@ function EndScreen({ page, answered, progress, score, minutes, goal, reviewed, n
   unsaved: QuizQuestion[];
   onSave: (list: QuizQuestion[]) => void;
   onLeave: () => void;
+  onShelf: () => void;
 }) {
   const left = page.filter(item => item.state !== 'done').length;
   // Same rule as Today: no stamp until the day's page is really full.
   const complete = useMemo(() => pageComplete(goal, reviewed, nothingLeft()), [goal, reviewed, progress]);
   const sealable = answered.length > 0 && left === 0 && complete;
+  const todayKey = formatDate(new Date());
+  const full = useFullPages(todayKey, dailyGoal, complete, true);
+  const { total, books } = bookState(full);
+  const place = sealable && total ? pagePlace(total) : null;
+  const bound = place?.page === BOOK_PAGES && !stampedBefore ? books.at(-1) : undefined;
+  // Chosen once, so it does not change under the learner's eyes.
+  const [read] = useState(() => answered.length ? sentence() : null);
   // Few words get a short sheet, so they fill most of it.
   const rows = layoutPage(page, 6).cols <= 4 ? 6 : 10;
 
@@ -153,6 +175,14 @@ function EndScreen({ page, answered, progress, score, minutes, goal, reviewed, n
     const timer = window.setTimeout(() => { setSettled(true); if (sealable) onStamped(); }, 500);
     return () => window.clearTimeout(timer);
   }, []);
+  // The stamp lands first, then the finished cover takes the sheet's place.
+  const isBound = Boolean(bound);
+  const [closed, setClosed] = useState(() => stamped && isBound);
+  useEffect(() => {
+    if (!settled || !isBound || closed) return;
+    const timer = window.setTimeout(() => setClosed(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, [settled, isBound, closed]);
   const at = (item: PageItem) => Date.parse(progress.get(item.key)?.lastReviewedAt ?? '');
   const last = answered.reduce<PageItem | null>((latest, item) => !latest || at(item) > at(latest) ? item : latest, null);
   const shown = settled ? page : page.map((item): PageItem => item.key === last?.key ? { ...item, state: 'due' } : item);
@@ -172,18 +202,38 @@ function EndScreen({ page, answered, progress, score, minutes, goal, reviewed, n
   const extra = useMemo(more, [progress]);
   const moreCount = extra.items.filter(item => item.state !== 'done').length;
 
+  const facts = <>
+    {answered.length > 0
+      ? <p>Bạn vừa viết {answered.length} từ trong {minutes} phút{score.total > 0 && `, đúng ${score.correct}/${score.total} câu kiểm tra`}.</p>
+      : <p>Không còn thẻ nào đến hạn hay đang chờ.</p>}
+    {answered.length > 0 && left > 0 && <p>Trang còn {left} từ. Buổi sau viết tiếp.</p>}
+    {answered.length > 0 && left === 0 && !complete && <p>Còn {goal - reviewed} thẻ nữa là kín trang.</p>}
+    {place && !bound && <p className="session-book">{place.page === BOOK_PAGES ? `Trang ${place.page} của quyển ${place.book}, quyển đã đủ.` : `Trang ${place.page} của quyển ${place.book}, còn ${BOOK_PAGES - place.page} trang nữa là đóng quyển.`}</p>}
+  </>;
+
   return <section className="session-end" aria-label="Kết thúc buổi học">
     <Steps step={2}/>
     <div className="session-end-body">
-      {page.length > 0 && <Manuscript key={rows} items={shown} rows={rows} minCols={4} fit sealed={settled && sealable} className="session-sheet"
-        label={`Trang hôm nay: ${page.length - left} trên ${page.length} từ đã viết${sealable ? ', đã đóng dấu' : ''}`}/>}
+      <div className="session-visual">
+        {page.length > 0 && <Manuscript key={rows} items={shown} rows={rows} minCols={4} fit sealed={settled && sealable} className={`session-sheet${closed ? ' is-hidden' : ''}`}
+          label={`Trang hôm nay: ${page.length - left} trên ${page.length} từ đã viết${sealable ? ', đã đóng dấu' : ''}`}/>}
+        {bound && closed && <Notebook n={bound.n} book={bound} className="session-cover"/>}
+      </div>
       <div className="session-summary">
-        <h1 className="study-title">{sealable ? 'Kín trang hôm nay' : !answered.length ? 'Hôm nay đã xong' : left ? 'Trang đang viết dở' : 'Xong buổi này'}</h1>
-        {answered.length > 0
-          ? <p>Bạn vừa viết {answered.length} từ trong {minutes} phút{score.total > 0 && `, đúng ${score.correct}/${score.total} câu kiểm tra`}.</p>
-          : <p>Không còn thẻ nào đến hạn hay đang chờ.</p>}
-        {answered.length > 0 && left > 0 && <p>Trang còn {left} từ. Buổi sau viết tiếp.</p>}
-        {answered.length > 0 && left === 0 && !complete && <p>Còn {goal - reviewed} thẻ nữa là kín trang.</p>}
+        {/* Both headings share one cell, so the buttons below do not move when the book closes. */}
+        <div className="session-headings">
+          <div className={closed ? 'is-hidden' : ''}>
+            <h1 className="study-title">{sealable ? 'Kín trang hôm nay' : !answered.length ? 'Hôm nay đã xong' : left ? 'Trang đang viết dở' : 'Xong buổi này'}</h1>
+            {facts}
+          </div>
+          {bound && <div className={closed ? '' : 'is-hidden'}>
+            <h1 className="study-title">Bạn vừa đóng quyển {bound.n}</h1>
+            <p>Kín trang hôm nay. {BOOK_PAGES} trang, từ {shortDate(bound.from)} đến {shortDate(bound.to)}.</p>
+            {facts}
+            <button type="button" className="session-link hit" onClick={onShelf}>Xem kệ sổ</button>
+          </div>}
+        </div>
+        <p className="sr-only" role="status">{bound && closed ? `Bạn vừa đóng quyển ${bound.n}` : ''}</p>
         {waiting.length > 0 && <p className="session-wait">{ready === waiting.length
           ? `${ready} thẻ đã tới lượt ôn lại.`
           : `${waiting.length - ready} thẻ cần gặp lại lúc ${new Date(Math.min(...waiting.filter(card => card.due > now).map(card => card.due))).toLocaleTimeString('vi-VN', { hour: 'numeric', minute: '2-digit' })}.`}</p>}
@@ -194,6 +244,8 @@ function EndScreen({ page, answered, progress, score, minutes, goal, reviewed, n
           {extra.fresh > 0 && <button className="study-button" onClick={() => onMore(extra.items)}>Học thêm {moreCount} thẻ</button>}
         </div>
 
+        {read && <ReadSentence {...read}/>}
+
         {score.missed.length > 0 && <div className="session-missed">
           <h2>Câu chưa đúng</h2>
           <ul>{score.missed.filter((q, i) => score.missed.findIndex(other => other.itemId === q.itemId) === i).map(q =>
@@ -202,5 +254,20 @@ function EndScreen({ page, answered, progress, score, minutes, goal, reviewed, n
         </div>}
       </div>
     </div>
+  </section>;
+}
+
+function ReadSentence({ sentence, reading, meaning, mark: [start, length] }: Sentence) {
+  const [shown, setShown] = useState(false);
+  return <section className="session-read" aria-labelledby="session-read-title">
+    <h2 id="session-read-title">Đọc thử một câu</h2>
+    <div className="session-read-line">
+      <p lang="ja">{sentence.slice(0, start)}<u>{sentence.slice(start, start + length)}</u>{sentence.slice(start + length)}</p>
+      {'speechSynthesis' in window && <button type="button" className="study-button" aria-label="Nghe câu này" onClick={() => speak(sentence, 0.85)}><Volume2 size={20} aria-hidden="true"/></button>}
+    </div>
+    <div aria-live="polite">
+      {shown && <>{reading && reading !== sentence && <p lang="ja" className="session-read-kana">{reading}</p>}<p>{meaning}</p></>}
+    </div>
+    {!shown && <button type="button" className="study-button" onClick={() => setShown(true)}>Xem nghĩa</button>}
   </section>;
 }

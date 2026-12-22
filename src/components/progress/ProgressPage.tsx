@@ -9,6 +9,9 @@ import { KANA_PROGRESS_KEY, KANA_TOTAL, kanaLearned, type KanaProgress } from '@
 import { useApp, useLearningStorage } from '@/hooks/useApp';
 import { getStateDistribution, formatDate } from '@/lib/srs';
 import { EmptyState, PageHeading } from '@/components/ui/StudyUI';
+import { Notebook } from '@/components/notebook/Notebook';
+import { useFullPages } from '@/components/notebook/useFullPages';
+import { BOOK_PAGES, bookState, goalFor, shortDate, SHORT_DAY_KEY } from '@/lib/notebook';
 import type { SRSCard } from '@/types';
 import './progress.css';
 
@@ -18,10 +21,9 @@ const count = (value: number) => value.toLocaleString('vi-VN');
 const accuracyOf = (card: SRSCard) => card.reps === 0 ? 0 : Math.max(0, card.reps - card.lapses) / card.reps;
 
 export function ProgressPage() {
-  const { calculateStreak, getStudyDays, getJSON } = useLearningStorage();
-  const { srsCards, vocabulary, kanji, grammar } = useApp();
+  const { getStudyDays, getJSON } = useLearningStorage();
+  const { srsCards, vocabulary, kanji, grammar, settings } = useApp();
   const distribution = useMemo(() => getStateDistribution(srsCards), [srsCards]);
-  const streak = calculateStreak();
   const studyDays = getStudyDays();
   const library = vocabulary.length + kanji.length + grammar.length;
   // Where the learner stands in each part of the library, level by level: the answer to "how far am I?".
@@ -35,6 +37,11 @@ export function ProgressPage() {
     ];
   }, [getJSON, vocabulary, grammar, kanji, srsCards]);
   const started = studyDays.length > 0;
+  // Read only: Today and the session end screen know whether today is really full, this page does not.
+  const todayKey = formatDate(new Date());
+  const goal = goalFor(todayKey, getJSON<string | null>(SHORT_DAY_KEY, null), settings.dailyGoal);
+  const reviewedToday = studyDays.find(day => day.date === todayKey)?.cardsReviewed ?? 0;
+  const pages = useFullPages(todayKey, settings.dailyGoal, reviewedToday >= goal ? true : reviewedToday ? null : false);
 
   const totalAccuracy = useMemo(() => {
     const total = srsCards.reduce((sum, card) => sum + card.reps, 0);
@@ -60,11 +67,13 @@ export function ProgressPage() {
       </section>}
 
       {started && <section className="progress-figures rise-group" aria-label="Tổng quan">
-        <Figure value={String(streak.current)} unit="ngày" label="Học liên tiếp"/>
+        <Figure value={count(pages.length)} unit="trang" label="Trang đã viết kín"/>
+        <Figure value={count(studyDays.length)} unit="ngày" label="Ngày đã học"/>
         <Figure value={String(totalAccuracy)} unit="%" label="Độ chính xác"/>
         <Figure value={count(srsCards.length)} unit="thẻ" label="Thẻ trong lịch ôn"/>
-        <Figure value={count(studyDays.length)} unit="ngày" label="Ngày đã học"/>
       </section>}
+
+      <Shelf pages={pages}/>
 
       <section className="progress-section" aria-labelledby="areas-title">
         <h2 id="areas-title">Theo từng phần</h2>
@@ -98,6 +107,29 @@ export function ProgressPage() {
       <WeakItems srsCards={srsCards} vocabulary={vocabulary}/></>}
     </div>
   );
+}
+
+/** Finished volumes in order, newest on the right, then the one being written. */
+function Shelf({ pages }: { pages: string[] }) {
+  const { books, current } = bookState(pages);
+  // Newest is on the right, so a narrow screen opens scrolled there.
+  const toEnd = (node: HTMLOListElement | null) => { if (node) node.scrollLeft = node.scrollWidth; };
+  return <section className="progress-section" aria-labelledby="shelf-title">
+    <h2 id="shelf-title">Kệ sổ</h2>
+    <div className="shelf-wrap">
+      <ol className="shelf" ref={toEnd} tabIndex={0} aria-labelledby="shelf-title">
+        {books.map(book => <li key={book.n}>
+          <Notebook n={book.n} book={book}/>
+          <p><b>Quyển {book.n}</b><span>{shortDate(book.from)} đến {shortDate(book.to)}</span></p>
+        </li>)}
+        <li>
+          <Notebook n={current.n} pages={current.pages}/>
+          <p><b>Quyển {current.n}</b><span>{current.pages}/{BOOK_PAGES} trang</span></p>
+        </li>
+      </ol>
+      {!books.length && <p className="study-copy shelf-empty">Viết kín {BOOK_PAGES} trang là đóng được quyển đầu tiên.</p>}
+    </div>
+  </section>;
 }
 
 function AreaRow({ name, to, unit, progress }: { name: string; to: string; unit: string; progress: { levels: LevelProgress[]; total: number; studied: number } }) {

@@ -147,7 +147,9 @@ export function SettingsPage() {
           <SettingToggle label="Hiện furigana mặt trước" detail="Hiện hiragana trên Kanji trước khi lật thẻ" checked={settings.showFuriganaFront} onChange={value => updateSettings({ showFuriganaFront: value })}/>
           <SettingToggle label="Hiện furigana mặt sau" detail="Hiện hiragana trên Kanji sau khi lật thẻ" checked={settings.showFuriganaBack} onChange={value => updateSettings({ showFuriganaBack: value })}/>
           <SettingToggle label="Tự phát âm" detail="Đọc thẻ khi bắt đầu học nếu trình duyệt hỗ trợ" checked={settings.autoPlayAudio} onChange={value=>updateSettings({autoPlayAudio:value})}/>
-          <label className="block py-3">Mục tiêu mỗi ngày (thẻ)<input className="study-input" type="number" min={1} max={1000} value={settings.dailyGoal} onChange={e=>updateSettings({dailyGoal:Math.max(1,Math.min(1000,Math.round(Number(e.target.value)||1)))})}/></label>
+          <label className="block py-3">Mục tiêu mỗi ngày (thẻ)<input key={settings.dailyGoal} className="study-input" type="number" min={1} max={1000} defaultValue={settings.dailyGoal}
+            onKeyDown={e=>{ if (e.key === 'Enter') e.currentTarget.blur(); }}
+            onBlur={e=>{ const next = Math.max(1,Math.min(1000,Math.round(Number(e.target.value)||settings.dailyGoal))); e.target.value = String(next); if (next !== settings.dailyGoal) updateSettings({dailyGoal:next}); }}/></label>
           <p className="study-copy">Tính mọi thẻ bạn học hoặc ôn trong ngày. Số thẻ mới mỗi ngày chỉnh ở tab Lịch ôn.</p>
         </section>
         {user && <section className="study-panel">
